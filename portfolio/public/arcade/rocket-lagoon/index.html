@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Rocket Lagoon</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<script src="../shared/kids.js"></script>
+<style>
+:root{--ink:#fff6e3;--orange:#ff7a12;--deep:#0c3b3d;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0c3b3d;color:var(--ink);font:22px/1.2 'Lilita One','Arial Rounded MT Bold',system-ui,sans-serif;touch-action:none;overscroll-behavior:none}
+#c,#surf{position:fixed;inset:0;width:100%;height:100%;display:block}
+#surf{touch-action:none}
+.playing #surf{cursor:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.big{background:var(--orange);color:#fff;border-radius:20px;padding:15px 38px 17px;font-size:34px;box-shadow:0 7px 0 #a63f00,0 16px 34px #0006;transition:transform .08s}
+.big:active{transform:translateY(5px);box-shadow:0 2px 0 #a63f00}
+.alt{background:#0a3a3ccc;border-radius:16px;padding:12px 22px;font-size:21px}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:16px;padding:20px 20px calc(9vh + var(--b));text-align:center;pointer-events:none;transition:opacity .5s}
+#title button{pointer-events:auto}
+#title h1{margin:0 0 auto;padding-top:calc(6vh + var(--t));font-size:clamp(54px,12.5vmin,132px);font-weight:400;line-height:.86;color:#fff3d2;text-shadow:0 .035em 0 #ff7a12,0 .075em 0 #b8430a,0 .16em .3em #0007;transform:rotate(-3deg)}
+#title p{margin:0;font-size:20px;text-shadow:0 2px 8px #000a;max-width:30em}
+.playing #title{opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+#load{width:min(320px,70vw);height:16px;border-radius:9px;background:#0a2a2caa;overflow:hidden}#load i{display:block;height:100%;width:0;background:var(--orange);transition:width .25s}
+.hud{position:fixed;opacity:0;transition:opacity .4s;pointer-events:none}.playing .hud{opacity:1}
+#ship{left:calc(16px + var(--l));top:calc(12px + var(--t));width:56px;height:128px;filter:drop-shadow(0 3px 5px #0008)}
+#ship [data-p]{fill:#0a3a3c66;stroke:#fff6e3;stroke-width:1.6;stroke-dasharray:3 2.6;transition:fill .4s}#ship [data-p].got{stroke-dasharray:none;stroke:#fff}
+#ship [data-p="0"].got,#ship [data-p="1"].got,#ship [data-p="2"].got{fill:#fff6e3}#ship [data-p="3"].got{fill:var(--orange)}#ship [data-p="4"].got{fill:#ffd21f}
+#duck{left:calc(82px + var(--l));top:calc(16px + var(--t));display:flex;align-items:center;gap:8px;font-size:22px;text-shadow:0 2px 5px #000a}
+#btns{right:calc(12px + var(--r));top:calc(10px + var(--t));display:flex;gap:8px}.playing #btns button{pointer-events:auto}
+#btns button{width:48px;height:48px;border-radius:15px;background:#0a3a3c8c;display:grid;place-items:center}#btns svg{width:26px;height:26px}#mute.off .w{display:none}#mute:not(.off) .x{display:none}
+#cap{position:fixed;left:50%;top:calc(15% + var(--t));transform:translate(-50%,-10px);max-width:min(620px,74vw);font-size:clamp(22px,4.4vmin,36px);text-align:center;opacity:0;transition:.3s;text-shadow:0 2px 0 #0a3a3c,0 0 14px #000b,0 0 3px #000;pointer-events:none}#cap.on{opacity:1;transform:translate(-50%,0)}
+#arrow{position:fixed;top:44%;width:86px;height:86px;opacity:0;transition:opacity .25s;pointer-events:none;filter:drop-shadow(0 4px 8px #0009)}#arrow.l{left:calc(14px + var(--l))}#arrow.r{right:calc(14px + var(--r))}#arrow.l svg{transform:scaleX(-1)}#arrow svg{animation:nud .7s ease-in-out infinite alternate}#arrow.l svg{animation-name:nudl}@keyframes nud{to{transform:translateX(9px)}}@keyframes nudl{from{transform:scaleX(-1)}to{transform:translateX(-9px) scaleX(-1)}}
+#stick{position:fixed;width:132px;height:132px;margin:-66px;border-radius:50%;border:4px solid #fff9;background:#0a3a3c40;opacity:0;pointer-events:none}#stick.on{opacity:1}#knob{position:absolute;inset:32px;border-radius:50%;background:#fffc}
+#hint{left:calc(28px + var(--l));bottom:calc(28px + var(--b));width:120px;height:120px;border-radius:50%;border:4px dashed #fff7;display:none;place-items:center;color:#fff9;font-size:19px}
+#turbo{right:calc(22px + var(--r));bottom:calc(22px + var(--b));width:92px;height:92px;border-radius:50%;background:#0a3a3c8c;border:4px solid #fffb;font-size:20px;display:none}#turbo:active{background:var(--orange)}
+@media(pointer:coarse){#hint{display:grid}.playing #turbo{display:block;pointer-events:auto}#cross{display:none!important}}
+#stick.on~#hint{opacity:0}
+#cross{position:fixed;left:-23px;top:-23px;width:46px;height:46px;pointer-events:none;display:none}.playing #cross{display:block}#cross circle{fill:none;stroke:#fff;stroke-width:3;transition:.1s}#cross.hot circle{stroke:#ff7a12;stroke-width:6}
+#launch{position:fixed;left:50%;bottom:calc(9% + var(--b));transform:translateX(-50%) scale(0);width:172px;height:172px;border-radius:50%;background:radial-gradient(circle at 38% 30%,#ff8b78,#e2200f 52%,#8f0c05);border:10px solid #ffd21f;font-size:31px;color:#fff;box-shadow:0 10px 0 #7a5b00,0 20px 50px #000a,0 0 60px #ff2a10aa;transition:transform .4s cubic-bezier(.3,1.7,.5,1);z-index:3}#launch.on{transform:translateX(-50%) scale(1);animation:pul .8s ease-in-out infinite alternate}@keyframes pul{to{box-shadow:0 10px 0 #7a5b00,0 20px 50px #000a,0 0 110px #ff4a20}}
+#count{position:fixed;inset:0 0 34% 0;display:grid;place-items:center;font-size:min(30vmin,13vw);opacity:0;pointer-events:none;text-shadow:0 .05em 0 #b8430a,0 0 .3em #000a}#count.go{animation:cnt 1.05s ease-out}@keyframes cnt{0%{opacity:0;transform:scale(2)}18%{opacity:1;transform:scale(1)}72%{opacity:1}100%{opacity:0;transform:scale(.8)}}
+#boss{position:fixed;left:50%;top:calc(14px + var(--t));transform:translateX(-50%);width:min(420px,46vw);opacity:0;pointer-events:none;transition:.4s;text-align:center;font-size:20px;text-shadow:0 2px 5px #000a}#boss.on{opacity:1}#boss div{height:18px;border-radius:10px;background:#0009;border:3px solid #fff6e3;overflow:hidden;margin-top:3px}#boss i{display:block;height:100%;background:linear-gradient(#a8f04a,#3f9a14);transition:width .2s}
+.sheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.8);opacity:0;visibility:hidden;transition:.3s;background:#0b3a3ce8;border-radius:28px;padding:30px 36px 34px;text-align:center;display:grid;gap:16px;justify-items:center;width:min(440px,88vw);z-index:4}.sheet.on{opacity:1;visibility:visible;transform:translate(-50%,-50%)}.sheet h2{margin:0;font-size:40px;font-weight:400;line-height:1}.sheet p{margin:0;font-size:20px}
+#done{top:auto;bottom:calc(4% + var(--b));transform:translate(-50%,30px)}#done.on{transform:translate(-50%,0)}
+#splats{position:fixed;inset:0;overflow:hidden;pointer-events:none}.goo{position:absolute;width:46vmin;height:46vmin;animation:goo 4.2s ease-in forwards;filter:drop-shadow(0 6px 8px #0006)}.goo svg{width:100%;height:100%;overflow:visible}.goo g{fill:#6fd61f;fill-opacity:.88}@keyframes goo{0%{transform:scale(.2);opacity:0}5%{transform:scale(1.12);opacity:1}9%{transform:scale(1)}55%{opacity:.95;transform:translateY(4vh)}100%{opacity:0;transform:translateY(24vh) scaleY(1.25)}}
+@media(max-height:520px){#title h1{padding-top:calc(3vh + var(--t))}#title{gap:10px;padding-bottom:calc(5vh + var(--b))}.big{font-size:28px;padding:11px 30px 13px}#title p{font-size:17px}#launch{width:128px;height:128px;font-size:23px;bottom:calc(5% + var(--b))}#ship{transform:scale(.8);transform-origin:0 0}#duck{left:calc(68px + var(--l))}.sheet{padding:18px 24px;gap:10px}.sheet h2{font-size:30px}}
+@media(prefers-reduced-motion:reduce){#arrow svg,#launch.on{animation:none}}
+</style><meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rocket Lagoon">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<script src="../shared/offline.js" defer></script>
+</head><body>
+<canvas id="c" aria-label="Rocket Lagoon game view"></canvas><div id="surf"></div>
+<svg width="0" height="0" style="position:absolute"><filter id="gooey"><feGaussianBlur stdDeviation="1.5"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 16 -6"/></filter></svg>
+<div id="splats"></div>
+<svg id="ship" class="hud" viewBox="0 0 56 128" aria-label="Rocket parts found"><path d="M20 62h16v50H20z" fill="#ff7a12" stroke="#fff" stroke-width="1.6"/><g data-p="0"><path d="M10 62q4-9 8 0v52h-8zM38 62q4-9 8 0v52h-8z"/></g><path data-p="1" d="M20 34h16v28H20z"/><path data-p="2" d="M20 34l3-8 5-9 5 9 3 8z"/><path data-p="3" d="M26.300 16l.7-11h2l.7 11z"/><path data-p="4" d="M30 72l-9 14h6l-2 14 10-17h-6z"/></svg>
+<div id="duck" class="hud"><svg width="34" height="30" viewBox="0 0 34 30"><path d="M4 15q4 3 9 0-3-3-3-7a7 7 0 0 1 14-1l6 2-5 3q-1 3-3 4 8 0 8 5 0 8-13 8Q3 29 4 15z" fill="#ffc915"/><circle cx="18" cy="7" r="1.500" fill="#222"/><path d="M24 7l7 2-6 3z" fill="#ff7a12"/></svg><span id="duckn">0/10</span></div>
+<div id="btns" class="hud"><button id="mute" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 26 26" fill="#fff6e3"><path d="M3 9h5l6-5v18l-6-5H3z"/><path class="w" d="M17 8q4 5 0 10M20 5q7 8 0 16" fill="none" stroke="#fff6e3" stroke-width="2.200" stroke-linecap="round"/><path class="x" d="M17 9l7 8M24 9l-7 8" stroke="#fff6e3" stroke-width="2.400" stroke-linecap="round"/></svg></button><button id="home" aria-label="Pause"><svg viewBox="0 0 26 26" fill="#fff6e3"><rect x="6" y="4" width="5" height="18" rx="2"/><rect x="15" y="4" width="5" height="18" rx="2"/></svg></button></div>
+<div id="arrow"><svg viewBox="0 0 86 86"><path d="M12 30h32V12l34 31-34 31V56H12z" fill="#ffc21f" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg></div>
+<div id="stick"><div id="knob"></div></div><div id="hint" class="hud">Drive</div><button id="turbo" class="hud">Turbo</button>
+<svg id="cross" viewBox="0 0 46 46"><circle cx="23" cy="23" r="15"/><circle cx="23" cy="23" r="1.500"/></svg>
+<div id="boss">Mega Gator<div><i id="bossbar"></i></div></div><div id="cap" role="status"></div><div id="count"></div>
+<button id="launch">LAUNCH</button>
+<div id="title"><h1>Rocket<br>Lagoon</h1><div id="load"><i></i></div><button id="play" class="big" hidden>Play</button><button id="fresh" class="alt" hidden>Start over</button><p id="how"></p></div>
+<div id="pause" class="sheet"><h2>Paused</h2><button id="resume" class="big">Keep going</button><button id="restart" class="alt">Start over</button></div>
+<div id="done" class="sheet"><h2>Rocket in space!</h2><button id="again" class="big">Play again</button><button id="stay" class="alt">Keep exploring</button></div>
+<script type="module">
+const how = document.getElementById('how'), t = matchMedia('(pointer:coarse)').matches;
+try {
+  const { boot } = await import('./js/main.js');
+  await boot(p => { document.querySelector('#load i').style.width = p * 100 + '%'; });
+  document.getElementById('load').hidden = true; document.getElementById('load').style.display = 'none'; document.getElementById('play').hidden = false;
+  how.textContent = t ? 'Left thumb drives. Touch robots to blast them.' : 'Arrow keys or WASD drive, mouse aims, click or space blasts, shift is turbo.';
+} catch (e) { console.error(e); how.textContent = 'This device could not start the 3D picture. Try a newer browser, or a different device.'; }
+</script></body></html>

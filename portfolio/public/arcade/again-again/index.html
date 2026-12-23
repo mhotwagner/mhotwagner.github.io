@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Again! Again!</title>
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<script src="../shared/kids.js"></script>
+<style>
+:root{color-scheme:light;--hand:#ffc62e;--truck:#ff5546;--plane:#2f62ff;--ink:#3b1238}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#ff9f8a;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#sky{position:fixed;inset:0;background:linear-gradient(#5b3fa8 0,#e0609a 32%,#ffab7a 62%,#ffd98e 100%)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1,h2,button,.tag{font-family:"Titan One",Nunito,system-ui,sans-serif;font-weight:400}
+h1{font-size:clamp(46px,11vw,104px);line-height:.92;margin:0;color:#fff;text-shadow:0 5px 0 #b02a6d}
+h2{font-size:clamp(38px,8vw,76px);line-height:1;margin:0}
+p{margin:0;max-width:30em}
+button{border:0;border-radius:99px;min-height:48px;padding:10px 24px;font-size:20px;color:var(--ink);background:#fff;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.big{font-size:clamp(28px,5vw,44px);padding:16px 44px 18px;background:var(--hand);box-shadow:0 8px 0 #c9791b}
+.big:active{transform:translateY(6px);box-shadow:0 2px 0 #c9791b}
+.panel button:disabled{opacity:.35}
+.quiet{background:#fff3;color:#fff;font:900 16px Nunito,system-ui,sans-serif}
+.panel{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:max(20px,4vh) 20px;text-align:center;gap:14px}
+body[data-m=title] #title,body[data-m=pass] #pass,body[data-m=end] #end{display:flex}
+#title{justify-content:space-between;color:#fff}
+#title p{font-size:19px;text-shadow:0 1px 6px #7a2560}
+.stackv{display:flex;flex-direction:column;align-items:center;gap:14px}
+#pass{justify-content:center;background:var(--c);color:var(--on);gap:20px}
+#pass p{font-size:clamp(19px,3vw,26px)}
+#pass svg{width:min(46vw,34vh);height:auto}
+#pass .big{background:#fff;box-shadow:0 8px 0 #0003}
+#pass .quiet{color:inherit;background:#ffffff40}
+#end{justify-content:space-between;color:#fff;pointer-events:none}
+#end button{pointer-events:auto}
+#end p{background:#3b1238b0;padding:4px 16px;border-radius:99px}#end h2{text-shadow:0 4px 0 #b02a6d}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.row button{color:#fff;background:var(--c)}.row .l{color:var(--ink)}
+#tapes{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);width:min(680px,calc(100vw - 24px));display:none;gap:5px;padding:9px 12px;border-radius:18px;background:#3b1238c9;pointer-events:none}
+body[data-m=play] #tapes{display:grid}
+.lane{display:grid;grid-template-columns:62px 1fr;align-items:center;color:#fff;font-size:15px;line-height:1.1}
+.lane canvas{position:static;width:100%;height:16px}
+.tag{position:fixed;left:0;top:0;padding:3px 12px 5px;border-radius:99px;font-size:20px;background:var(--c);color:#fff;pointer-events:none;display:none;will-change:transform}
+#hint{position:fixed;top:18px;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;padding:8px 20px 10px;border-radius:99px;background:#fff;font-size:19px;text-align:center;display:none;pointer-events:none}
+body[data-m=play][data-w] #hint{display:block}
+#err{position:fixed;inset:auto 20px 20px;background:#fff;padding:16px;border-radius:14px;display:none}
+@media(max-height:560px){.panel{gap:8px;padding-block:12px}#pass svg{height:24vh}h1{font-size:48px}}
+</style><meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Again! Again!">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<script src="../shared/offline.js" defer></script>
+</head>
+<body data-m="load">
+<div id="sky"></div><canvas id="c"></canvas>
+<div class="tag" id="tl" style="--c:var(--hand);color:var(--ink)"><span data-kid="2">Player 3</span></div>
+<div class="tag" id="tm" style="--c:var(--truck)"><span data-kid="1">Player 2</span></div>
+<div class="tag" id="tc" style="--c:var(--plane)"><span data-kid="0">Player 1</span></div>
+<div id="hint"></div>
+<div id="tapes">
+ <div class="lane"><span data-kid="2">Player 3</span><canvas id="ll"></canvas></div><div class="lane"><span data-kid="1">Player 2</span><canvas id="lm"></canvas></div><div class="lane"><span data-kid="0">Player 1</span><canvas id="lc"></canvas></div>
+</div>
+<section class="panel" id="title"><div class="stackv"><h1>Again! Again!</h1><p>One iPad. Three turns. Then all three of you play at the same time.</p></div>
+ <div class="stackv"><button class="big" id="go">Play</button><button class="quiet" id="demo">Just show me the show</button></div></section>
+<section class="panel" id="pass"><div id="pic"></div><h2 id="who"></h2><p id="how"></p><button class="big" id="ready">Go!</button><button class="quiet" id="auto">Play this turn for them</button></section>
+<section class="panel" id="end"><div class="stackv"><h2 id="score"></h2><p id="line"></p></div>
+ <div class="stackv"><button class="big" id="again">Again!</button><p>Or change one turn and see what happens to everyone else's</p><div class="row"><button class="l" data-r="hand" style="--c:var(--hand)"><span data-kid="2">Player 3</span> again</button><button data-r="truck" style="--c:var(--truck)"><span data-kid="1">Player 2</span> again</button><button data-r="plane" style="--c:var(--plane)"><span data-kid="0">Player 1</span> again</button><button data-r="all" style="--c:#7a2f86">Start over</button></div></div></section>
+<div id="err"></div>
+<script type="module" src="game.js"></script>
+</body></html>
