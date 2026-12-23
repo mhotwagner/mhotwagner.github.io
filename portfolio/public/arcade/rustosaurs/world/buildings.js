@@ -6,4 +6,7 @@ export const BUILDINGS = {
   barn:     { model: 'barn',     wide: 3, deep: 2, steps: [{ cost: 25, gives: { opens: 'buddies' } }] },
   camp:     { model: 'tent',     wide: 2, deep: 2, steps: [{ cost: 30, gives: { hearts: 1 } }, { cost: 80, gives: { hearts: 1 } }] },
   bridge:   { steps: [{ cost: 20, gives: { opens: 'bridge' } }] },
+  // a hero's own house: tent, cottage, big house, castle. The inside gets bigger too.
+  'home-one': { home: 'one', steps: [{ cost: 12 }, { cost: 60 }, { cost: 160 }] },
+  'home-two': { home: 'two', steps: [{ cost: 12 }, { cost: 60 }, { cost: 160 }] },
 };
