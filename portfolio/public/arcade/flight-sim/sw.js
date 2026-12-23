@@ -1,0 +1,2 @@
+const NAME = "flight-sim", VERSION = '49f77bb45f5d', FILES = ["./","icon.png","js/beasts.js","js/combat.js","js/flight.js","js/fx.js","js/icons.js","js/input.js","js/jobs.js","js/land.js","js/main.js","js/planes.js","js/sound.js","js/util.js","js/world.js","style.css","vendor/three.core.min.js","vendor/three.module.min.js","../shared/fonts/fonts.css","../shared/fonts/lilita-one.woff2","../shared/fonts/nunito.woff2","../shared/kids.js","../shared/offline.js"];
+importScripts('../shared/sw-core.js');

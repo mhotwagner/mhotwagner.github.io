@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Too Many Me’s</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<script src="../shared/kids.js"></script>
+<style>
+:root{color-scheme:light;--ink:#0d2b45;--red:#f0392b;--yel:#ffc81f;--blu:#1c7fe0;--paper:#fffdf4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:linear-gradient(#35b7ea,#b9ecf0 62%);color:var(--ink);font:900 17px/1.35 Nunito,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2,button,.big{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1;margin:0}
+.hud{position:fixed;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top)) 16px 0;pointer-events:none;display:grid;gap:8px;justify-items:center}
+.row{display:flex;align-items:center;gap:10px;width:min(640px,100%)}
+.row .big{font-size:22px;flex:none}
+.bar{flex:1;height:26px;border-radius:13px;background:#0d2b45;padding:4px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--red);width:100%}
+#clock{height:18px;padding:3px}#clock i{background:var(--yel)}
+#hint{position:fixed;left:16px;right:16px;bottom:calc(26px + env(safe-area-inset-bottom));text-align:center;pointer-events:none;font:400 clamp(24px,5vw,38px)/1.05 "Lilita One",sans-serif;color:var(--paper);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill}
+#boom{position:fixed;left:0;right:0;top:32%;text-align:center;pointer-events:none;font:400 clamp(48px,12vw,104px)/1 "Lilita One",sans-serif;color:var(--yel);-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;opacity:0}
+#stick{position:fixed;width:112px;height:112px;margin:-56px;border-radius:50%;border:5px solid #fffc;background:#fff3;pointer-events:none;display:none}
+#stick i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:#fff}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:min(620px,calc(100% - 24px));background:var(--paper);border:5px solid var(--ink);border-radius:26px;padding:18px;text-align:center;display:grid;gap:14px;max-height:calc(100% - 28px);overflow:auto}
+.sheet[hidden]{display:none}
+.sheet h1{font-size:clamp(38px,9vw,62px);color:var(--red)}
+.sheet h2{font-size:clamp(24px,5.5vw,34px)}
+.sheet p{margin:0}
+.kids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+button{border:0;border-radius:18px;font-size:22px;padding:14px 12px;min-height:52px;color:#fff;background:var(--ink);cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(3px)}
+button:focus-visible{outline:5px solid var(--yel);outline-offset:2px}
+.kids button{display:grid;justify-items:center;gap:4px;padding:10px 6px}
+.kids svg{width:64px;height:64px}
+.kids span{font:900 14px/1.2 Nunito,sans-serif}
+.k0{background:#d92a1e}.k1{background:#8a5a00}.k2{background:#1466bd}
+.go{background:var(--red);font-size:30px;padding:18px}
+.quiet{background:none;color:var(--ink);text-decoration:underline;font:900 16px Nunito,sans-serif;min-height:44px;padding:6px}
+.two{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@media(max-height:480px){.sheet{gap:8px;padding:10px 14px}.kids svg{width:40px;height:40px}}
+</style>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Too Many Me’s">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<script src="../shared/offline.js" defer></script>
+</head>
+<body>
+<canvas id="c" aria-label="A backyard with a giant alligator. Drag to run."></canvas>
+<div class="hud" id="hud" hidden>
+  <div class="row"><span class="big" id="bossName">Big Grump</span><div class="bar"><i id="hp"></i></div><span class="big" id="hpn">50</span></div>
+  <div class="row"><div class="bar" id="clock"><i id="tm"></i></div></div>
+</div>
+<div id="boom" aria-hidden="true"></div>
+<div id="hint" role="status"></div>
+<div id="stick"><i></i></div>
+
+<section class="sheet" id="title">
+  <h1>Too Many Me’s</h1>
+  <h2>Big Grump sat on <span data-kid="1">Player 2</span>’s cake!</h2>
+  <p>You get 10 seconds. Then time goes back, and there are two of you.</p>
+  <button class="go" id="start">Play</button>
+</section>
+
+<section class="sheet" id="pick" hidden>
+  <h2 id="score"></h2>
+  <p id="note"></p>
+  <div class="kids" id="kids"></div>
+  <button class="quiet" id="redo">Oops, do that turn again</button>
+</section>
+
+<section class="sheet" id="win" hidden>
+  <h2 id="winText"></h2>
+  <p id="best"></p>
+  <button class="go" id="next">Next Grump</button>
+  <div class="two"><button id="watch">Watch it again</button><button id="again">Try with fewer</button></div>
+</section>
+
+<script src="vendor/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+/* ---------- Rules ---------- */
+const HZ = 60, PLAY = 10 * HZ, TAIL = 45, END = PLAY + TAIL; // the tail lets the last balloons land
+const RING = 6.6, BOSS = {x: 0, z: -6};
+const PILES = [{x: 8, z: 5.4}, {x: -7, z: 6}];
+const PLATE = {x: -8.4, z: -0.4, r: 1.9}, GUN = {x: -11, z: -4};
+const NEED = 3, CHARGE = 1.3 * HZ, RELOAD = 1.2 * HZ, GUN_DMG = 12;
+const FLIGHT = 26, GUN_FLIGHT = 30, DIZZY = 1.7 * HZ, WARN = 1.4 * HZ;
+const MAX_KIDS = 10;
+const WHO = [
+  {name: KIDS[0], does: 'Carries 3', suit: 0xf0392b, css: '#f0392b', speed: 7.2, cap: 3, dmg: 1, size: 1, weight: 1},
+  {name: KIDS[1], does: 'Super fast', suit: 0xffc81f, css: '#ffc81f', speed: 10, cap: 2, dmg: 1, size: .88, weight: 1},
+  {name: KIDS[2], does: 'GIANT baby', suit: 0x1c7fe0, css: '#1c7fe0', speed: 4.3, cap: 1, dmg: 5, size: 1.9, weight: 2}
+];
+const LEVELS = [
+  {name: 'Big Grump', hp: 45, size: 1, nuts: [{t: 5.2, x: 7, z: 4.6, r: 2.7}]},
+  {name: 'Bigger Grump', hp: 80, size: 1.18, nuts: [{t: 2.6, x: 7, z: 4.6, r: 2.7}, {t: 5, x: -6, z: 5, r: 2.7}, {t: 7.6, x: 2, z: 1.6, r: 2.7}]},
+  {name: 'Biggest Grump', hp: 100, size: 1.36, nuts: [{t: 2.2, x: -6, z: 5, r: 2.8}, {t: 3.8, x: 4, z: 0, r: 2.8}, {t: 5.4, x: 7, z: 4.6, r: 2.8}, {t: 7, x: -8.4, z: -.4, r: 2.8}, {t: 8.4, x: -2, z: 1.4, r: 2.8}]}
+];
+
+/* ---------- Game state. A run is one recorded turn; everything on screen is a function of the runs and k (the step). ---------- */
+let lv = 0, runs = [], live = null, turns = 0, k = 0, winK = 0, state = 'title', stateT = 0, plateLog = [], gunShots = [], who = 0;
+let records = {};
+try { records = JSON.parse(localStorage.getItem('tmc-records')) || {}; } catch (e) {}
+
+function newRun(w) {
+  return {w, n: ++turns, x: [0], z: [6.6], a: [Math.PI], ph: [0], balls: [0], dizzy: [0], throws: [], cool: 0, mesh: makeKid(w, turns)};
+}
+const at = (arr, i) => arr[Math.min(i, arr.length - 1)];
+const allRuns = () => live && !runs.includes(live) ? [...runs, live] : runs;
+
+function hpAt(step) {
+  let hp = LEVELS[lv].hp;
+  for (const r of allRuns()) for (const t of r.throws) if (t.k + FLIGHT <= step) hp -= WHO[r.w].dmg;
+  for (const g of gunShots) if (g + GUN_FLIGHT <= step) hp -= GUN_DMG;
+  return Math.max(0, hp);
+}
+
+// One step of the live kid. mx, mz is the stick, length 0 to 1.
+function step(mx, mz) {
+  const r = live, me = WHO[r.w], i = k, L = LEVELS[lv];
+  let x = r.x[i], z = r.z[i], a = r.a[i], ph = r.ph[i], balls = r.balls[i], dz = Math.max(0, r.dizzy[i] - 1);
+  if (dz || i >= PLAY) mx = mz = 0;
+  const m = Math.hypot(mx, mz);
+  if (m > .12) {
+    const s = me.speed / HZ * Math.min(1, m * 1.25) / m;
+    const ox = x, oz = z;
+    x = Math.max(-11, Math.min(11, x + mx * s)); z = Math.max(-5, Math.min(8, z + mz * s));
+    const dx = x - BOSS.x, dzz = z - BOSS.z, d = Math.hypot(dx, dzz), lim = 3.6 * L.size;
+    if (d < lim) { x = BOSS.x + dx / d * lim; z = BOSS.z + dzz / d * lim; }
+    a = Math.atan2(mx, mz); ph += Math.hypot(x - ox, z - oz);
+  }
+  r.cool = Math.max(0, r.cool - 1);
+  if (!dz && i < PLAY) {
+    if (balls < me.cap && !r.cool) for (const p of PILES) if (Math.hypot(x - p.x, z - p.z) < 1.9 + me.size * .4) { balls++; r.cool = 7; sfx.grab(balls); break; }
+    if (balls && !r.cool && Math.hypot(x - BOSS.x, z - BOSS.z) < RING + .3) {
+      balls--; r.cool = 11; a = Math.atan2(BOSS.x - x, BOSS.z - z);
+      r.throws.push({k: i + 1, x, z}); sfx.toss();
+    }
+    for (const n of L.nuts) if (Math.round(n.t * HZ) === i + 1 && Math.hypot(x - n.x, z - n.z) < n.r) { dz = DIZZY; balls = 0; sfx.bonk(); }
+  }
+  k++;
+  r.x[k] = x; r.z[k] = z; r.a[k] = a; r.ph[k] = ph; r.balls[k] = balls; r.dizzy[k] = dz;
+  // The big button counts everybody standing on it right now, recorded or live.
+  let weight = 0;
+  for (const q of allRuns()) if (!at(q.dizzy, k) && Math.hypot(at(q.x, k) - PLATE.x, at(q.z, k) - PLATE.z) < PLATE.r + WHO[q.w].size * .3) weight += WHO[q.w].weight;
+  let c = plateLog[k - 1]?.c ?? 0;
+  if (c < 0) c++; else if (weight >= NEED && k < PLAY) c++; else c = Math.max(0, c - 2);
+  if (c >= CHARGE) { gunShots.push(k); c = -RELOAD; }
+  plateLog[k] = {w: weight, c};
+}
+
+/* ---------- Sound ---------- */
+let ac;
+function wake() { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch (e) {} }
+function tone(f, d, type = 'square', v = .06, to = f, delay = 0) {
+  if (!ac) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+}
+function noise(d, f, v = .15) {
+  if (!ac) return;
+  const b = ac.createBuffer(1, ac.sampleRate * d, ac.sampleRate), a = b.getChannelData(0);
+  for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length) ** 2;
+  const s = ac.createBufferSource(), q = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = b; q.type = 'lowpass'; q.frequency.value = f; g.gain.value = v;
+  s.connect(q).connect(g).connect(ac.destination); s.start();
+}
+const sfx = {
+  grab: n => tone(330 + n * 110, .09, 'triangle', .12, 480 + n * 130),
+  toss: () => tone(500, .14, 'sine', .08, 900),
+  splat: () => noise(.18, 1500, .22),
+  bonk: () => { tone(220, .35, 'square', .08, 70); tone(900, .5, 'sine', .05, 500, .1); },
+  nut: () => noise(.3, 320, .5),
+  boom: () => { noise(.55, 500, .6); tone(130, .5, 'sawtooth', .12, 38); },
+  back: () => { tone(160, 1.3, 'sawtooth', .035, 1500); tone(90, 1.3, 'triangle', .08, 900); },
+  go: () => tone(660, .16, 'square', .05, 880),
+  win: () => [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .24, 'square', .06, f, i * .13))
+};
+
+/* ---------- Scene ---------- */
+const renderer = new THREE.WebGLRenderer({canvas: $('c'), antialias: true, alpha: true});
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0xb9ecf0, 42, 95);
+const cam = new THREE.PerspectiveCamera(36, 1, .5, 200);
+scene.add(new THREE.HemisphereLight(0xe4f7ff, 0x8fbf5a, 2.3));
+const sun = new THREE.DirectionalLight(0xfff0cf, 3); sun.position.set(-13, 24, 14); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .05;
+Object.assign(sun.shadow.camera, {left: -20, right: 20, top: 18, bottom: -18, near: 1, far: 70}); scene.add(sun);
+
+const mats = {}, mat = c => mats[c] ??= new THREE.MeshLambertMaterial({color: c});
+const G = {
+  ball: new THREE.SphereGeometry(1, 20, 14), cyl: new THREE.CylinderGeometry(1, 1, 1, 20), cone: new THREE.ConeGeometry(1, 1, 14),
+  box: new THREE.BoxGeometry(1, 1, 1), body: new THREE.CapsuleGeometry(.36, .3, 6, 14), disc: new THREE.CircleGeometry(1, 48), torus: new THREE.TorusGeometry(1, .16, 10, 32)
+};
+function add(parent, geo, color, x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) {
+  const m = new THREE.Mesh(G[geo], typeof color === 'number' ? mat(color) : color);
+  m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz);
+  m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+}
+const flat = m => { m.castShadow = false; m.rotation.x = -Math.PI / 2; return m; };
+const group = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+
+// Yard
+flat(add(scene, 'disc', 0x86cf57, 0, 0, 0, 90));
+const lawn = document.createElement('canvas'); lawn.width = lawn.height = 512; {
+  const x = lawn.getContext('2d'); x.fillStyle = '#8fd65d'; x.fillRect(0, 0, 512, 512); x.fillStyle = '#9fe06a';
+  for (let i = 0; i < 8; i += 2) x.fillRect(i * 64, 0, 64, 512);
+}
+const lawnTex = new THREE.CanvasTexture(lawn); lawnTex.colorSpace = THREE.SRGBColorSpace;
+flat(add(scene, 'box', new THREE.MeshLambertMaterial({map: lawnTex}), 0, .01, 1, 25, 19, .02));
+for (const s of [-1, 1]) for (let i = 0; i < 9; i++) add(scene, 'box', i % 2 ? 0xffffff : 0xf4efe2, s * 12.7, .8, -7.6 + i * 2.05, .22, 1.6, 1.85);
+for (let i = 0; i < 13; i++) add(scene, 'box', i % 2 ? 0xffffff : 0xf4efe2, -12 + i * 2, .8, -9.6, 1.85, 1.6, .22);
+
+function palm(x, z, h, lean) {
+  const g = group(scene, x, 0, z); let px = 0;
+  for (let i = 0; i < 7; i++) { px = lean * (i / 6) ** 2 * h * .3; add(g, 'cyl', i % 2 ? 0xb98650 : 0xa97643, px, h * (i + .5) / 7, 0, .42 - i * .025, h / 7 + .06, .42 - i * .025); }
+  for (let i = 0; i < 9; i++) {
+    const f = group(g, px, h, 0); f.rotation.y = i * .698;
+    add(f, 'ball', i % 2 ? 0x2fa04b : 0x3cb558, 1.15, .22, 0, 1.3, .13, .42, 0, 0, .12); add(f, 'ball', i % 2 ? 0x2fa04b : 0x3cb558, 2.7, -.3, 0, 1.1, .11, .32, 0, 0, -.62);
+  }
+  for (let i = 0; i < 3; i++) add(g, 'ball', 0x7a4a22, px + Math.cos(i * 2.1) * .42, h - .3, Math.sin(i * 2.1) * .42, .3);
+}
+palm(-14.6, -10, 9, .5); palm(15, -9.5, 8, -.7); palm(18, -2, 10, .4); palm(-18.5, -3, 8, -.3); palm(9, -15, 10, .5); palm(-7, -16, 9, -.6); palm(24, -13, 9, .4); palm(-26, -12, 10, .4);
+
+function flamingo(x, z, r) {
+  const g = group(scene, x, 0, z); g.rotation.y = r;
+  add(g, 'cyl', 0xff8f7d, 0, .5, 0, .05, 1, .05); add(g, 'ball', 0xff6f91, 0, 1.2, 0, .32, .34, .55);
+  add(g, 'cyl', 0xff6f91, 0, 1.7, .42, .09, .9, .09, .2); add(g, 'ball', 0xff6f91, 0, 2.15, .55, .19); add(g, 'cone', 0x20242b, 0, 2.08, .82, .08, .3, .08, 1.9);
+}
+flamingo(11.4, -7.6, -.6); flamingo(10.2, -8.4, .3); flamingo(-11.4, 8.2, 1.9);
+{ // House behind the fence
+  const h = group(scene, -19, 0, -22); h.rotation.y = .25;
+  add(h, 'box', 0xffe3a8, 0, 2.6, 0, 13, 5.2, 8); add(h, 'cone', 0xe2603d, 0, 6.6, 0, 9.6, 3, 7.2, 0, .785); add(h, 'box', 0x35a7c9, 0, 1.6, 4.1, 1.7, 3.2, .2);
+  for (const x of [-4, 4]) { add(h, 'box', 0xffffff, x, 2.8, 4.05, 2.8, 2.1, .2); add(h, 'box', 0x8fdcf2, x, 2.8, 4.15, 2.3, 1.6, .2); }
+}
+for (const [x, y, z, s] of [[-22, 19, -46, 3], [10, 23, -52, 3.6], [32, 17, -46, 2.8]]) for (let i = 0; i < 4; i++) {
+  const m = add(scene, 'ball', new THREE.MeshBasicMaterial({color: 0xffffff, fog: false}), x + (i - 1.5) * s * 1.15, y + (i % 3 ? .55 * s : 0), z, s * (i % 3 ? 1.15 : .8), s * .72, s * .7); m.castShadow = false;
+}
+
+// Paddling pools full of water balloons
+const BCOL = [0xff4fa0, 0x22b8f0, 0xff8a1f, 0xa8e02a, 0xffffff];
+for (const p of PILES) {
+  const g = group(scene, p.x, 0, p.z);
+  add(g, 'torus', 0x22a6e8, 0, .3, 0, 1.5, 1.5, 2.1, Math.PI / 2); add(g, 'torus', 0xffffff, 0, .58, 0, 1.46, 1.46, 1.2, Math.PI / 2);
+  flat(add(g, 'disc', 0x7fe3f7, 0, .42, 0, 1.45));
+  for (let i = 0; i < 17; i++) { const t = i * 2.4, r = .33 * Math.sqrt(i); add(g, 'ball', BCOL[i % 5], Math.cos(t) * r * .95, .9 - r * .3, Math.sin(t) * r * .95, .29, .33, .29); }
+}
+// Throwing ring
+const ringMat = new THREE.MeshBasicMaterial({color: 0xffffff});
+for (let i = 0; i < 44; i++) {
+  const a = i / 44 * Math.PI * 2, x = BOSS.x + Math.sin(a) * RING, z = BOSS.z + Math.cos(a) * RING;
+  if (z > -5) { const m = add(scene, 'box', ringMat, x, .05, z, .58, .05, .2, 0, a, 0); m.castShadow = false; }
+}
+// Big button and the beach ball cannon
+const plate = group(scene, PLATE.x, 0, PLATE.z), plateTop = add(plate, 'cyl', new THREE.MeshLambertMaterial({color: 0xf0392b}), 0, .16, 0, PLATE.r, .3, PLATE.r);
+add(plate, 'cyl', 0x0d2b45, 0, .06, 0, PLATE.r + .25, .12, PLATE.r + .25);
+const dots = [0, 1, 2].map(i => { const m = add(plate, 'cyl', new THREE.MeshLambertMaterial({color: 0x7d160e}), Math.sin(i * 2.094) * .95, .33, Math.cos(i * 2.094) * .95, .42, .06, .42); m.castShadow = false; return m; });
+const gun = group(scene, GUN.x, 0, GUN.z); gun.rotation.y = Math.atan2(BOSS.x - GUN.x, BOSS.z - GUN.z);
+add(gun, 'cyl', 0x0d2b45, .95, .7, 0, .7, .3, .7, 0, 0, Math.PI / 2); add(gun, 'cyl', 0x0d2b45, -.95, .7, 0, .7, .3, .7, 0, 0, Math.PI / 2);
+const barrel = group(gun, 0, 1.1, 0); barrel.rotation.x = -.5;
+for (let i = 0; i < 5; i++) add(barrel, 'cyl', i % 2 ? 0xffffff : 0xffc81f, 0, 0, -.8 + i * .62, .78, .63, .78, Math.PI / 2);
+const muzzle = add(barrel, 'ball', 0xff4fa0, 0, 0, 2, .7);
+
+/* The cake, under the gator until he falls */
+const cake = group(scene, BOSS.x, 0, BOSS.z);
+add(cake, 'cyl', 0xffffff, 0, .12, 0, 2.6, .24, 2.6); add(cake, 'cyl', 0xff9ec4, 0, .95, 0, 2.1, 1.5, 2.1); add(cake, 'cyl', 0xfff6e0, 0, 1.75, 0, 2.18, .3, 2.18);
+add(cake, 'cyl', 0x7fdcf5, 0, 2.4, 0, 1.4, 1.1, 1.4); add(cake, 'cyl', 0xfff6e0, 0, 3, 0, 1.48, .26, 1.48);
+for (let i = 0; i < 12; i++) add(cake, 'ball', BCOL[i % 4], Math.sin(i * .524) * 2.05, 1.85, Math.cos(i * .524) * 2.05, .2);
+const flames = [];
+for (let i = 0; i < 6; i++) {
+  const x = Math.sin(i * 1.047) * .95, z = Math.cos(i * 1.047) * .95; add(cake, 'cyl', i % 2 ? 0xf0392b : 0x1c7fe0, x, 3.5, z, .1, .8, .1);
+  flames.push(add(cake, 'ball', new THREE.MeshBasicMaterial({color: 0xffb300}), x, 4.08, z, .13, .24, .13));
+}
+
+/* Big Grump */
+const boss = group(scene, BOSS.x, 0, BOSS.z), gt = 0x3f9e4a, dk = 0x2c7a3b, cr = 0xf3ecb0;
+const hips = group(boss);
+add(hips, 'ball', gt, 0, 2.5, 0, 2.9, 2.7, 2.5); add(hips, 'ball', cr, 0, 2.55, .5, 2.25, 2.35, 2.25);
+for (const s of [-1, 1]) { add(hips, 'ball', gt, s * 2.1, .75, 1.35, 1, .8, 1.5); for (let i = -1; i < 2; i++) add(hips, 'cone', 0xffffff, s * 2.1 + i * .45, .4, 2.85, .17, .5, .17, 1.57); }
+const tail = group(hips, 1.6, .8, -1); for (let i = 0; i < 6; i++) { add(tail, 'ball', gt, i * .85, .1 - i * .07, -Math.sin(i * .5) * .6, 1.05 - i * .15, .85 - i * .12, .95 - i * .13); add(tail, 'cone', dk, i * .85, .95 - i * .17, -Math.sin(i * .5) * .6, .24, .5, .24); }
+const chest = group(boss, 0, 4, 0);
+add(chest, 'ball', gt, 0, .4, 0, 2.15, 1.8, 1.85); add(chest, 'ball', cr, 0, .25, .45, 1.6, 1.6, 1.6);
+for (let i = 0; i < 4; i++) add(chest, 'cone', dk, 0, 1.6 - i * 1.1, -1.55 - i * .25, .45, 1, .45, -1.2);
+const arms = [-1, 1].map(s => {
+  const a = group(chest, s * 1.8, .9, .3); add(a, 'ball', gt, s * .55, -.45, .3, .62, 1.05, .62, -.4, 0, s * .7);
+  const h = group(a, s * 1.15, -1, .75); add(h, 'ball', gt, 0, 0, 0, .55); for (let i = -1; i < 2; i++) add(h, 'cone', 0xffffff, i * .3, -.1, .55, .12, .4, .12, 1.57); return a;
+});
+const head = group(chest, 0, 2.5, .3);
+add(head, 'ball', gt, 0, 0, 0, 1.6, 1.25, 1.45);
+const snout = group(head, 0, -.1, .6); add(snout, 'ball', gt, 0, .2, 1.35, 1.12, .58, 1.75);
+for (const s of [-1, 1]) { add(snout, 'ball', gt, s * .42, .7, 2.6, .3, .24, .3); add(snout, 'ball', 0x173d20, s * .42, .82, 2.78, .1); for (let i = 0; i < 5; i++) add(snout, 'cone', 0xffffff, s * (.98 - i * .13), -.2, .9 + i * .44, .15, .46, .15, Math.PI); }
+const jaw = group(head, 0, -.55, .3); add(jaw, 'ball', dk, 0, -.1, 1.45, 1, .36, 1.6); add(jaw, 'ball', 0xf0566e, 0, .12, 1.45, .72, .2, 1.3);
+const brows = [], pupils = [];
+for (const s of [-1, 1]) {
+  add(head, 'ball', gt, s * .82, 1.05, .35, .68); add(head, 'ball', 0xffffff, s * .84, 1.18, .62, .55);
+  pupils.push(add(head, 'ball', 0x101820, s * .8, 1.2, 1.06, .2, .3, .14)); brows.push(add(head, 'box', dk, s * .84, 1.72, .95, 1.15, .28, .45));
+}
+
+/* Kids */
+function numberTag(n, css) {
+  const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
+  x.fillStyle = '#fffdf4'; x.beginPath(); x.arc(48, 48, 44, 0, 7); x.fill(); x.lineWidth = 8; x.strokeStyle = css; x.stroke();
+  x.fillStyle = '#0d2b45'; x.font = '400 54px "Lilita One",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(n, 48, 52);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.Sprite(new THREE.SpriteMaterial({map: t, depthTest: false}));
+}
+function makeKid(w, n) {
+  const me = WHO[w], g = group(scene), b = group(g), s = me.suit, skin = 0xf6c7a0;
+  g.scale.setScalar(me.size);
+  add(b, 'ball', w === 2 ? 0xffffff : s, 0, .52, 0, .4, .3, .36); add(b, 'body', w === 2 ? skin : 0xffffff, 0, .84, 0, .95, .8, .85);
+  if (w !== 2) add(b, 'cyl', s, 0, .86, 0, .365, .14, .33);
+  const hd = group(b, 0, 1.55, 0); add(hd, 'ball', skin, 0, 0, 0, .47, .45, .45);
+  for (const e of [-1, 1]) { add(hd, 'ball', 0x101820, e * .17, .03, .41, .065, .09, .05); add(hd, 'ball', 0xf79c8a, e * .29, -.12, .34, .08, .05, .05); }
+  add(hd, 'ball', 0xb8442f, 0, -.15, .41, .1, .05, .04);
+  if (w === 2) { add(hd, 'ball', 0xc98a45, 0, .42, .06, .13, .2, .13, .5); add(hd, 'torus', s, 0, -.42, .02, .38, .38, .5, Math.PI / 2); }
+  else { add(hd, 'ball', s, 0, .13, -.05, .49, .42, .47); add(hd, 'box', s, 0, .16, w ? -.52 : .52, .56, .07, .42); add(hd, 'ball', 0xffffff, 0, .55, -.05, .09); }
+  const legs = [-1, 1].map(e => { const l = group(b, e * .18, .42, 0); add(l, 'cyl', skin, 0, -.16, 0, .12, .34, .12); add(l, 'ball', 0x0d2b45, 0, -.33, .07, .15, .1, .22); return l; });
+  const hands = [-1, 1].map(e => { const a = group(b, e * .38, 1.04, 0); add(a, 'ball', skin, e * .06, -.2, 0, .11, .27, .11); add(a, 'ball', skin, e * .08, -.44, 0, .12); return a; });
+  const hold = [0, 1, 2].map(i => { const m = add(b, 'ball', BCOL[(n + i) % 4], w === 2 ? 0 : (i - 1) * .36, w === 2 ? 2.55 : 2.32 + (i === 1 ? .2 : 0), 0, w === 2 ? .5 : .24); m.visible = false; return m; });
+  const stars = group(b, 0, 2.2, 0); for (let i = 0; i < 4; i++) add(stars, 'ball', 0xffc81f, Math.sin(i * 1.57) * .5, 0, Math.cos(i * 1.57) * .5, .1); stars.visible = false;
+  const tag = numberTag(n, me.css); tag.position.y = w === 2 ? 3.1 : 2.95; tag.scale.setScalar(w === 2 ? .52 : .85); g.add(tag);
+  return {g, b, hd, legs, hands, hold, stars, tag};
+}
+const youMat = new THREE.MeshBasicMaterial({color: 0xffc81f}), you = add(scene, 'torus', youMat, 0, .06, 0, .85, .85, .5, Math.PI / 2); you.castShadow = false;
+
+// Pools of moving things
+const pool = (n, f) => Array.from({length: n}, f);
+const balloons = pool(40, () => add(scene, 'ball', new THREE.MeshLambertMaterial(), 0, -9, 0, .26));
+const beach = pool(3, () => { const g = group(scene, 0, -9, 0); add(g, 'ball', 0xffffff, 0, 0, 0, .95); for (let i = 0; i < 3; i++) add(g, 'ball', BCOL[i], 0, 0, 0, .97, .97, .3, 0, i * 1.05); return g; });
+const nuts = pool(5, () => {
+  const g = group(scene, 0, -9, 0); add(g, 'ball', 0x7a4a22, 0, 0, 0, 1.15); for (let i = 0; i < 3; i++) add(g, 'ball', 0x3b210d, Math.sin(i * 2.1) * .35, .25 + Math.cos(i * 2.1) * .3, 1.02, .16);
+  const s = flat(add(scene, 'disc', new THREE.MeshBasicMaterial({color: 0xd92a1e, transparent: true, opacity: .45, depthWrite: false}), 0, .06, 0, 1)); return {g, s};
+});
+const drops = pool(150, () => { const m = add(scene, 'ball', new THREE.MeshLambertMaterial(), 0, -9, 0, .13); m.castShadow = false; m.userData = {t: 0, v: V(0, 0, 0)}; return m; });
+let dropI = 0;
+function splash(x, y, z, n, colors, power = 5) {
+  for (let i = 0; i < n; i++) {
+    const d = drops[dropI = (dropI + 1) % drops.length]; d.position.set(x, y, z); d.material.color.set(colors[i % colors.length]);
+    d.userData.t = .9; d.userData.v.set((Math.random() - .5) * power * 1.5, Math.random() * power + 1, (Math.random() - .2) * power);
+  }
+}
+
+/* ---------- Draw the world at step q ---------- */
+let shake = 0, clock = 0;
+function draw(q, fall, cheer) {
+  const L = LEVELS[lv], i = Math.floor(q);
+  for (const r of allRuns()) {
+    const m = r.mesh, x = at(r.x, i), z = at(r.z, i), ph = at(r.ph, i) / WHO[r.w].size, dz = at(r.dizzy, i), n = at(r.balls, i);
+    const moving = i > 0 && at(r.ph, i) !== at(r.ph, i - 1), sw = moving ? Math.sin(ph * 3.4) : 0;
+    m.g.position.set(x, 0, z); m.g.rotation.y = cheer ? Math.sin(clock * 3 + r.n) * .4 : at(r.a, i);
+    m.b.position.y = cheer ? Math.abs(Math.sin(clock * 7 + r.n * 1.3)) * .7 : Math.abs(sw) * .16;
+    m.b.rotation.set(moving ? .14 : 0, 0, dz ? Math.sin(q * .3) * .3 : sw * .07);
+    m.legs[0].rotation.x = sw; m.legs[1].rotation.x = -sw;
+    const thrown = r.throws.some(t => i >= t.k && i < t.k + 9);
+    m.hands.forEach((h, j) => { h.rotation.x = cheer || n || thrown ? (thrown ? -1.7 : -3) : (j ? sw : -sw); });
+    m.hold.forEach((b, j) => b.visible = !cheer && (WHO[r.w].cap === 1 ? j === 0 && n > 0 : j < n));
+    m.stars.visible = dz > 0 && !cheer; m.stars.rotation.y = q * .12; m.tag.visible = !cheer || r.n > 0;
+  }
+  you.visible = !!live && !cheer; if (live) { you.position.set(at(live.x, i), .07, at(live.z, i)); const s = WHO[live.w].size * (.85 + Math.sin(clock * 6) * .06); you.scale.set(s, s, .5); }
+
+  // Balloons in the air
+  let b = 0, hit = 99;
+  for (const r of allRuns()) for (const t of r.throws) {
+    const u = (q - t.k) / FLIGHT; if (u >= 1) hit = Math.min(hit, q - t.k - FLIGHT);
+    if (u < 0 || u >= 1 || b >= balloons.length) continue;
+    const m = balloons[b++], s = WHO[r.w].size; m.position.set(t.x + (BOSS.x - t.x) * u * .82, 2 * s + (4.6 * L.size - 2 * s) * u + Math.sin(u * Math.PI) * 1.8, t.z + (BOSS.z - t.z) * u * .72);
+    m.scale.setScalar(r.w === 2 ? .85 : .27); m.material.color.set(BCOL[(r.n + t.k) % 4]);
+  }
+  for (; b < balloons.length; b++) balloons[b].position.y = -9;
+  let g = 0, kick = 0;
+  for (const s of gunShots) {
+    const u = (q - s) / GUN_FLIGHT; if (u >= 0 && u < .5) kick = 1 - u * 2; if (u >= 1) hit = Math.min(hit, (q - s - GUN_FLIGHT) * .45);
+    if (u < 0 || u >= 1 || g >= beach.length) continue;
+    beach[g].position.set(GUN.x + (BOSS.x - GUN.x) * u, 2 + (3 * L.size) * u + Math.sin(u * Math.PI) * 2, GUN.z + (BOSS.z - GUN.z) * u); beach[g++].rotation.set(q * .2, q * .1, 0);
+  }
+  for (; g < beach.length; g++) beach[g].position.y = -9;
+  const p = plateLog[Math.min(i, plateLog.length - 1)] || {w: 0, c: 0};
+  dots.forEach((d, j) => d.material.color.set(j < p.w ? 0xffe14a : 0x7d160e)); plateTop.position.y = p.w ? .11 : .16;
+  barrel.position.z = -kick * .7; barrel.scale.setScalar(1 + Math.max(0, p.c) / CHARGE * .28); muzzle.visible = p.c >= 0;
+
+  // Coconuts
+  nuts.forEach((n, j) => {
+    const d = L.nuts[j], u = d ? (q - (d.t * HZ - WARN)) / WARN : -1, on = u > 0 && u < 1.35 && !cheer; n.s.visible = on && u < 1; n.g.visible = on;
+    if (!on) return;
+    n.s.position.set(d.x, .06, d.z); n.s.scale.setScalar(d.r * Math.min(1, .3 + u));
+    n.g.position.set(d.x + (u > 1 ? (u - 1) * 6 : 0), u < 1 ? 1 + (1 - u) ** .8 * 26 : 1 + Math.sin((u - 1) / .35 * Math.PI) * 2, d.z); n.g.rotation.z = u > 1 ? -(u - 1) * 6 : 0; n.g.scale.setScalar(u > 1.2 ? (1.35 - u) / .15 : 1);
+  });
+
+  // Big Grump goes from cross to worried as he gets wetter
+  const f = hpAt(q) / L.hp, jolt = Math.max(0, 1 - hit / 13), t = clock;
+  boss.scale.setScalar(L.size); hips.scale.set(1 + jolt * .06, 1 - jolt * .06 + Math.sin(t * 2) * .012, 1 + jolt * .06);
+  chest.rotation.set(-jolt * .16, Math.sin(t * .8) * .07, Math.sin(t * 1.3) * .03); head.rotation.set(-jolt * .22, Math.sin(t * .9) * .16, jolt * .12);
+  jaw.rotation.x = .16 + jolt * .5 + (f < .35 ? .18 : 0); tail.rotation.y = Math.sin(t * 2.4) * .2;
+  brows.forEach((m, j) => { const s = j ? 1 : -1; m.rotation.z = s * (.5 - (1 - f) * .95); m.position.y = 1.62 + (1 - f) * .22; });
+  pupils.forEach(m => m.scale.set(.2 + (1 - f) * .06, .3 - (1 - f) * .04, .14));
+  arms.forEach((a, j) => a.rotation.set(-(1 - f) * .9 - jolt * .4, 0, (j ? 1 : -1) * (Math.sin(t * 2 + j) * .1 + jolt * .3)));
+
+  // The big fall: he tips back over the fence and there is the cake
+  const e = Math.min(1, fall / 1.2); boss.position.set(BOSS.x, Math.sin(Math.min(1, e) * Math.PI) * 5, BOSS.z - e * 11); boss.rotation.x = -e * 1.75;
+  flames.forEach((m, j) => { m.visible = fall > .8; m.scale.y = .24 + Math.sin(t * 17 + j * 2) * .05; });
+}
+// Sounds and splashes for whatever happened between two steps
+function effects(a, b) {
+  const L = LEVELS[lv], s = L.size, in_ = x => x > a && x <= b;
+  for (const r of allRuns()) for (const t of r.throws) if (in_(t.k + FLIGHT)) { sfx.splat(); splash(BOSS.x + (t.x - BOSS.x) * .18, 4.6 * s, BOSS.z + 2.4 * s, r.w === 2 ? 16 : 6, [0x7fe3f7, 0xffffff, BCOL[(r.n + t.k) % 4]]); if (r.w === 2) shake = .35; }
+  for (const g of gunShots) if (in_(g + GUN_FLIGHT)) { sfx.boom(); splash(-1.6, 4.4 * s, BOSS.z + 1.5, 26, [0xffc81f, 0xffffff, 0xff4fa0], 8); shake = .7; boom('BOOM!'); }
+  for (const n of L.nuts) if (in_(Math.round(n.t * HZ))) { sfx.nut(); splash(n.x, .3, n.z, 9, [0x8fd65d, 0x7a4a22], 4); shake = .3; }
+}
+
+/* ---------- Camera ---------- */
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let camD = 30;
+const look = V(0, 1.6, -.6), dir = V(0, .74, 1).normalize();
+function fit() {
+  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false);
+  cam.aspect = w / h; cam.updateProjectionMatrix();
+  const pts = [V(-11.6, 0, 8), V(11.6, 0, 8), V(-12, 1, -5), V(12, 1, -5), V(0, 9.4, -6)];
+  for (camD = 14; camD < 90; camD += .5) {
+    cam.position.copy(look).addScaledVector(dir, camD); cam.lookAt(look); cam.updateMatrixWorld();
+    if (pts.every(p => { const q = p.clone().project(cam); return Math.abs(q.x) < .97 && q.y < .8 && q.y > -.93; })) break;
+  }
+  scene.fog.near = camD + 14; scene.fog.far = camD + 75;
+}
+function aim(orbit) {
+  if (orbit) { const a = Math.sin(orbit * .55) * .95; cam.position.set(Math.sin(a) * camD * .8, camD * .4, -.6 + Math.cos(a) * camD * .8); }
+  else cam.position.copy(look).addScaledVector(dir, camD);
+  if (shake > 0 && !calm) { cam.position.x += (Math.random() - .5) * shake; cam.position.y += (Math.random() - .5) * shake; }
+  cam.lookAt(look);
+}
+
+/* ---------- Screens ---------- */
+const show = id => { for (const s of ['title', 'pick', 'win']) $(s).hidden = s !== id; $('hud').hidden = id === 'title'; };
+const hint = t => { if ($('hint').textContent !== t) $('hint').textContent = t; };
+let boomT = 0; const boom = t => { $('boom').textContent = t; boomT = 1; };
+const go = s => { state = s; stateT = 0; };
+const face = w => `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="36" r="22" fill="#f6c7a0"/>${w === 2
+  ? '<path d="M32 16c-7-2-5-11 2-10-2 3 3 5-2 10z" fill="#c98a45"/>' : `<path d="M9 33a23 23 0 0 1 46 0z" fill="${WHO[w].css}" stroke="#fffdf4" stroke-width="2"/>${w ? '' : '<rect x="26" y="29" width="36" height="6" rx="3" fill="#fffdf4"/>'}`}
+  <circle cx="24" cy="41" r="3" fill="#101820"/><circle cx="40" cy="41" r="3" fill="#101820"/><path d="M25 48q7 6 14 0" fill="none" stroke="#b8442f" stroke-width="3" stroke-linecap="round"/></svg>`;
+$('kids').innerHTML = WHO.map((w, i) => `<button class="k${i}" id="kid${i}">${face(i)}${w.name}<span>${w.does}</span></button>`).join('');
+WHO.forEach((w, i) => $('kid' + i).onclick = () => { wake(); begin(i); });
+
+function dropRun(r) { scene.remove(r.mesh.g); r.mesh.tag.material.map.dispose(); }
+function reset(level) { runs.forEach(dropRun); if (live && !runs.includes(live)) dropRun(live); runs = []; live = null; turns = 0; lv = level; k = 0; gunShots = []; plateLog = []; }
+function begin(w) {
+  who = w; if (runs.length >= MAX_KIDS) dropRun(runs.shift());
+  k = 0; gunShots = []; plateLog = []; live = newRun(w); stick = null; $('stick').style.display = 'none'; show(null); go('ready');
+}
+function finishTurn() { runs.push(live); sfx.back(); go('rewind'); hint('Time goes back!'); }
+function pickScreen() {
+  const mine = live.throws.length * WHO[live.w].dmg, left = hpAt(END); lastLeft = left;
+  $('score').textContent = `${left} to go! Who’s next?`;
+  $('note').textContent = turns === 1 ? `You got ${mine}. Next time, ${WHO[runs[0].w]?.name ?? 'number'} 1 will help you.` : runs.length >= MAX_KIDS ? `That’s a lot of kids! Number ${runs[0].n} will go get a snack.` : turns === 2 ? 'Try this: get 3 kids on the big red button.' : `You got ${mine}. All together you got ${LEVELS[lv].hp - left}.`;
+  hint(''); show('pick'); go('pick'); live = null; k = 0;
+}
+let lastLeft = 0;
+function winScreen() {
+  const key = 'L' + lv, old = records[key]; if (!old || turns < old) { records[key] = turns; try { localStorage.setItem('tmc-records', JSON.stringify(records)); } catch (e) {} }
+  $('winText').textContent = `You saved the cake with ${turns} kid${turns === 1 ? '' : 's'}!`;
+  $('best').textContent = old && old <= turns ? `Your record is ${old}. Can you do it with fewer?` : 'That’s a new record!';
+  $('next').textContent = lv < 2 ? LEVELS[lv + 1].name : 'Start over'; hint(''); show('win'); go('card');
+}
+$('start').onclick = () => { wake(); reset(0); begin(0); };
+$('redo').onclick = () => { const r = runs.pop(), w = r.w; dropRun(r); turns--; begin(w); };
+$('next').onclick = () => { reset((lv + 1) % 3); begin(0); };
+$('again').onclick = () => { reset(lv); begin(0); };
+$('watch').onclick = () => { show(null); k = 0; go('replay'); hint('Look at you all go!'); };
+
+/* ---------- Input: drag anywhere, or arrow keys / WASD ---------- */
+let stick = null; const keys = new Set();
+$('c').addEventListener('pointerdown', e => { if (stick) return; stick = {id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0}; Object.assign($('stick').style, {display: state === 'ready' || state === 'play' ? 'block' : 'none', left: e.clientX + 'px', top: e.clientY + 'px'}); knob(); });
+addEventListener('pointermove', e => { if (stick?.id !== e.pointerId) return; const x = e.clientX - stick.x, y = e.clientY - stick.y, d = Math.max(46, Math.hypot(x, y)); stick.dx = x / d; stick.dy = y / d; knob(); });
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (stick?.id === e.pointerId) { stick = null; $('stick').style.display = 'none'; } });
+const knob = () => $('stick').firstElementChild.style.transform = `translate(${stick.dx * 40}px,${stick.dy * 40}px)`;
+const KEY = {ArrowLeft: [-1, 0], a: [-1, 0], ArrowRight: [1, 0], d: [1, 0], ArrowUp: [0, -1], w: [0, -1], ArrowDown: [0, 1], s: [0, 1]};
+addEventListener('keydown', e => { const c = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (KEY[c]) { keys.add(c); e.preventDefault(); } });
+addEventListener('keyup', e => keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
+addEventListener('blur', () => keys.clear());
+document.addEventListener('touchmove', e => e.preventDefault(), {passive: false});
+function input() {
+  let x = stick?.dx || 0, z = stick?.dy || 0; for (const c of keys) { x += KEY[c][0]; z += KEY[c][1]; }
+  const m = Math.hypot(x, z); return m > 1 ? [x / m, z / m] : [x, z];
+}
+function coach() {
+  const n = at(live.balls, k), x = live.x[k], z = live.z[k];
+  if (at(live.dizzy, k)) return 'Bonk!';
+  if (turns > 2) return '';
+  if (!n) return live.throws.length > 5 ? '' : 'Grab water balloons!';
+  return Math.hypot(x - BOSS.x, z - BOSS.z) > RING ? 'Run to the white line!' : 'Splash him!';
+}
+
+/* ---------- Loop ---------- */
+let last = 0, acc = 0;
+function tick(dt) {
+  clock += dt; stateT += dt; shake = Math.max(0, shake - dt * 1.6);
+  if (boomT > 0) { boomT -= dt * 1.3; $('boom').style.opacity = Math.max(0, Math.min(1, boomT * 2)); $('boom').style.transform = `scale(${1.25 - boomT * .25})`; }
+  let fall = 0, cheer = false, orbit = 0;
+  if (state === 'ready') { hint(`${WHO[who].name} number ${turns}! Drag to run.`); const [x, z] = input(); if (Math.hypot(x, z) > .12) { sfx.go(); acc = 0; go('play'); } }
+  if (state === 'play') {
+    acc += dt * HZ; const from = k, [x, z] = input();
+    while (acc >= 1 && k < END) { acc--; step(x, z); if (hpAt(k) <= 0) break; }
+    effects(from, k); hint(k < PLAY ? coach() : 'Time!');
+    if (hpAt(k) <= 0) { runs.push(live); winK = k; sfx.win(); go('fall'); hint('He’s all wet!'); } else if (k >= END) finishTurn();
+  } else if (state === 'rewind') { k = Math.max(0, END * (1 - (stateT / 1.5) ** 1.6)); if (stateT >= 1.5) pickScreen(); }
+  else if (state === 'replay') { const from = k; k = Math.min(winK, k + dt * HZ); effects(from, k); orbit = .001 + stateT; if (k >= winK) { sfx.win(); go('fall'); } }
+  if (state === 'fall') { fall = stateT; cheer = stateT > .5; if (Math.random() < dt * 9) splash((Math.random() - .5) * 14, 8, -4, 9, BCOL, 5); if (stateT > 3) winScreen(); }
+  if (state === 'card') { fall = 9; cheer = true; }
+  if (state === 'title') lv = 0;
+  for (const d of drops) { const u = d.userData; if (u.t <= 0) continue; u.t -= dt; u.v.y -= 16 * dt; d.position.addScaledVector(u.v, dt); if (u.t <= 0 || d.position.y < 0) { u.t = 0; d.position.y = -9; } }
+  draw(k, fall, cheer); aim(orbit);
+  const hp = state === 'pick' ? lastLeft : hpAt(k); $('hp').style.width = hp / LEVELS[lv].hp * 100 + '%'; $('hpn').textContent = hp; $('bossName').textContent = LEVELS[lv].name;
+  $('tm').style.width = Math.max(0, 1 - k / PLAY) * 100 + '%';
+}
+let running = true;
+function frame(t) { if (running) { tick(Math.min(.05, (t - last) / 1000 || 0)); renderer.render(scene, cam); } last = t; requestAnimationFrame(frame); }
+addEventListener('resize', fit); fit(); show('title'); requestAnimationFrame(frame);
+
+// Handles for the automated play-test
+window.sketch = {pause: () => running = false, tick, render: () => renderer.render(scene, cam), step, begin, reset, LEVELS, WHO, PILES, PLATE, BOSS, RING, PLAY, END, hpAt,
+  get s() { return {lv, runs, live, turns, k, state, gunShots, plateLog}; }, set stick(v) { stick = v && {id: -1, dx: v[0], dy: v[1]}; }};
+}
+</script>
+</body>
+</html>

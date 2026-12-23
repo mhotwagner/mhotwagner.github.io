@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wake It Up!</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<script src="../shared/kids.js"></script>
+<link rel="stylesheet" href="style.css">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wake It Up!">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<script src="../shared/offline.js" defer></script>
+</head>
+<body>
+<canvas id="c" aria-label="3D toy planet"></canvas>
+<div id="top">
+  <button id="build" hidden>Build</button><button id="shelfBtn" hidden>My shelf</button><button id="fresh" hidden>New</button><button id="twins" hidden>Twins</button><button id="off" hidden>Take off</button><button id="undo" hidden>Undo</button>
+  <button id="goal" hidden></button>
+  <span class="gap"></span>
+  <button id="swap" hidden></button><button id="sound">Sound on</button>
+  <div id="nuts" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l9.5 5.5v11L12 23l-9.500-5.500v-11z" fill="#ffc928"/><circle cx="12" cy="12" r="4.500" fill="#2a1238"/></svg><div><b id="nutn"></b><i><i id="nutbar"></i></i></div></div>
+</div>
+<div id="boss" hidden><b id="bossname"></b><i><i id="bosshp"></i></i></div>
+<div id="toast" aria-hidden="true"></div><div id="small" role="status"></div><div id="hint"></div>
+<div id="dock" hidden><div id="parts" class="scroll"></div><div class="line"><div id="colors"></div><button id="wake">Wake it up!</button></div></div>
+<button id="power" hidden>POWER</button><button id="mega" hidden>MEGA</button>
+<div id="stick" hidden><i></i></div>
+<section id="title" class="sheet scroll" hidden><h1>Wake It Up!</h1><p>Build a creature. Wake it up. Go on an adventure.</p><div id="players"></div></section>
+<section id="card" class="sheet" hidden><img id="cardpic" alt=""><h2 id="cardtitle"></h2><p id="cardtext"></p><div class="line"><button id="yes" class="go"></button><button id="no"></button></div></section>
+<section id="shelf" class="scroll" hidden><header><h2>My shelf</h2><button id="shut">Back</button></header><div id="cards"></div></section>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/cannon.min.js"></script>
+<script src="data.js"></script><script src="kit.js"></script><script src="parts.js"></script><script src="world.js"></script><script src="creature.js"></script><script src="foes.js"></script><script src="main.js"></script>
+</body>
+</html>
