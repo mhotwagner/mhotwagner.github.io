@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MAX playable sketch</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="../shared/fonts/fonts.css">
+<script src="../shared/kids.js"></script>
+<style>
+:root{color-scheme:light;--ink:#2a1430;--hot:#ff6a13;--sun:#ffd23c;--milk:#fff8ee}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#ffb3cf;color:var(--ink);font:800 16px/1.4 Nunito,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+#sizes{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:4px 10px 6px;background:var(--milk);border-radius:26px;box-shadow:0 5px 0 rgba(42,20,48,.22)}
+#sizes button{width:44px;height:58px;display:grid;place-items:end center}
+#sizes svg{width:30px;height:54px;overflow:visible}
+#sizes .f{opacity:0;transform-origin:15px 18px}
+#sizes .on .f{opacity:1;animation:fl .5s infinite alternate ease-in-out}
+#sizes .c{opacity:.28}#sizes .on .c{opacity:1}
+#sizes .st{opacity:0}#sizes .extra .st{opacity:1}
+#sizes .seen .c{opacity:.75}#sizes .on .c{opacity:1}
+#sizes .hint svg{animation:hop .4s infinite alternate}
+#sizes .now::after{content:"";position:absolute;bottom:-9px;width:12px;height:12px;border-radius:50%;background:var(--hot)}#sizes button{position:relative}
+#sizes .now svg{transform:scale(1.18);transform-origin:50% 100%}
+@keyframes fl{to{transform:scale(.86,1.12)}}
+#max{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:148px;height:148px;margin-left:-74px;border-radius:50%;background:var(--milk);box-shadow:0 9px 0 #b9400a,0 16px 26px rgba(42,20,48,.3);overflow:visible}
+#max i{position:absolute;inset:9px;border-radius:50%;overflow:hidden;background:#ffdcc0}
+#max i::after{content:"";position:absolute;inset:0;background:var(--hot);transform:translateY(calc(100% - var(--p,0)*100%));transition:transform .3s cubic-bezier(.3,1.7,.5,1)}
+#max b{position:absolute;inset:0;display:grid;place-items:center;font:400 46px/1 "Titan One","Arial Rounded MT Bold",Nunito,sans-serif;color:var(--ink)}
+#max svg{position:absolute;inset:32px;width:84px;height:84px}
+#max.full{animation:hop .55s infinite alternate cubic-bezier(.3,0,.5,1)}
+#max.full b{color:#fff;font-size:52px}
+#max.full::before{content:"";position:absolute;inset:-14px;border-radius:50%;border:8px solid var(--sun);animation:ring .9s infinite}
+#max:active{translate:0 6px}
+@keyframes hop{from{transform:scale(1)}to{transform:scale(1.13) rotate(-4deg)}}
+@keyframes ring{from{transform:scale(.85);opacity:1}to{transform:scale(1.3);opacity:0}}
+#hand{position:fixed;left:50%;top:46%;width:76px;height:76px;margin:-10px 0 0 -30px;pointer-events:none;animation:drag 2.2s infinite ease-in-out;filter:drop-shadow(0 4px 0 rgba(42,20,48,.35))}
+@keyframes drag{0%{transform:translate(-70px,50px)}15%{transform:translate(-70px,50px) scale(.88)}75%{transform:translate(100px,-20px) scale(.88)}100%{transform:translate(100px,-20px)}}
+.chip{position:fixed;background:rgba(42,20,48,.78);color:#fff;border-radius:22px;min-height:44px;padding:0 16px;font-size:14px}
+.side{position:fixed;border-radius:50%;background:var(--milk);box-shadow:0 7px 0 rgba(42,20,48,.35);display:grid;place-items:center}
+.side:active{translate:0 5px}
+.side svg{width:58%;height:58%}
+#act{right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));width:104px;height:104px}
+#act.new{animation:hop .5s infinite alternate}
+#act.hold{background:var(--sun)}
+#pow{right:calc(24px + env(safe-area-inset-right,0px));bottom:calc(146px + env(safe-area-inset-bottom,0px));width:92px;height:92px;background:#fff}
+#pow img{width:80px;height:80px;display:block;border-radius:50%}
+#pow.wait{opacity:.45}
+#pow.new{animation:hop .5s infinite alternate}
+#swap{right:calc(100px + env(safe-area-inset-right,0px));bottom:calc(200px + env(safe-area-inset-bottom,0px));width:48px;height:48px;background:var(--sun);box-shadow:0 4px 0 rgba(42,20,48,.35)}
+#min{left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));width:92px;height:92px}
+#min b{font:400 20px/1 "Titan One","Arial Rounded MT Bold",Nunito,sans-serif;text-transform:none}
+#min::before{content:"";position:absolute;inset:7px;border-radius:50%;border:4px dashed #29a7b8}
+#mute{right:calc(10px + env(safe-area-inset-right,0px));top:calc(10px + env(safe-area-inset-top,0px));width:46px;height:46px;min-height:0;padding:0;display:grid;place-items:center}
+#mute svg{width:24px;height:24px}
+#menu{left:calc(10px + env(safe-area-inset-left,0px));top:calc(10px + env(safe-area-inset-top,0px));width:46px;height:46px;min-height:0;padding:0;display:grid;place-items:center}
+#menu svg{width:22px;height:22px}
+#sheet{position:fixed;inset:0;background:rgba(42,20,48,.6);display:grid;place-items:center;padding:20px}
+#sheet div{background:var(--milk);border-radius:24px;padding:22px;max-width:400px;display:grid;gap:12px}
+#sheet p{margin:0;font-weight:700}
+#sheet button{min-height:50px;border-radius:16px;background:#ffdcc0;font-size:17px}
+#sheet #close{background:var(--sun)}
+#again{left:calc(50% - 48px);bottom:calc(30px + env(safe-area-inset-bottom,0px));width:96px;height:96px;border-radius:50%;background:var(--sun);display:grid;place-items:center;padding:0;box-shadow:0 8px 0 #c98a00}
+#again svg{width:52px;height:52px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+#msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-size:20px}
+@media(max-width:480px){#sizes button{width:40px}#max{width:128px;height:128px;margin-left:-64px}#max b{font-size:39px}#max.full b{font-size:44px}#max svg{inset:28px;width:72px;height:72px}#sizes{padding:3px 4px 6px}#sizes button{width:36px}#act{width:88px;height:88px;right:12px}#pow{width:80px;height:80px;right:16px;bottom:124px}#pow img{width:70px;height:70px}#swap{right:84px;bottom:172px}#min{width:78px;height:78px;left:12px}#min b{font-size:17px}}
+@media(max-height:480px){#max{width:104px;height:104px;margin-left:-52px;bottom:12px}#max b{font-size:32px}#max.full b{font-size:36px}#max svg{inset:22px;width:60px;height:60px}#act{width:84px;height:84px;bottom:14px}#pow{width:76px;height:76px;bottom:112px}#pow img{width:66px;height:66px}#swap{bottom:150px;right:100px}#min{width:72px;height:72px;bottom:14px}}
+@media(prefers-reduced-motion:reduce){#hand,#max.full,#sizes .f{animation-duration:3s}#max.full::before{animation:none}}
+</style>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MAX">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<script src="../shared/offline.js" defer></script>
+</head>
+<body>
+<div id="msg">Baking the cake…</div>
+<canvas id="c" aria-label="3D game. Hold a finger, or the arrow keys, to walk. Tap a thing to pick it up, tap again to throw it. Press MAX to grow."></canvas>
+<div id="sizes"></div>
+<svg id="hand" viewBox="0 0 48 48" hidden><path d="M18 24V8a4 4 0 0 1 8 0v12l10 3c3 1 5 3 4.500 7L39 38c-.6 4-3 6-7 6h-7c-3 0-5-1-7-4l-8-11c-2-3 2-6 5-4z" fill="#fff" stroke="#2a1430" stroke-width="3" stroke-linejoin="round"/></svg>
+<button id="max" aria-label="MAX, grow bigger"><i></i><b>MAX</b><svg viewBox="0 0 48 48" fill="none" stroke="#2a1430" stroke-width="5" stroke-linecap="round" hidden><path d="M4 17h24a6 6 0 1 0-6-6M4 26h34a6 6 0 1 1-6 6M4 35h16a5 5 0 1 1-5 5"/></svg></button>
+<button id="min" class="side" aria-label="Shrink smaller" hidden><b>max</b></button>
+<button id="act" class="side" aria-label="Grab or throw"><svg id="iGrab" viewBox="0 0 48 48" fill="#ffd9a8" stroke="#2a1430" stroke-width="3" stroke-linejoin="round"><path d="M12 26V13a3.500 3.500 0 0 1 7 0V9a3.500 3.500 0 0 1 7 0v2a3.500 3.500 0 0 1 7 0v5a3.500 3.500 0 0 1 7 0v14c0 9-5 14-13 14-7 0-10-3-13-8L7 27c-2-4 2-6 5-1z"/><path d="M19 13v9M26 11v11M33 16v6" fill="none" stroke-linecap="round"/></svg><svg id="iThrow" viewBox="0 0 48 48" fill="none" stroke="#2a1430" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round" hidden><path d="M6 38C8 20 20 10 36 12M28 5l9 7-7 9"/><circle cx="11" cy="38" r="6" fill="#ff6a13"/></svg></button>
+<button id="pow" class="side" aria-label="Hat power" hidden><img id="powImg" alt=""></button>
+<button id="swap" class="side" aria-label="Next hat" hidden><svg viewBox="0 0 48 48" fill="none" stroke="#2a1430" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18h30l-9-9M40 30H10l9 9"/></svg></button>
+<button id="menu" class="chip" aria-label="For grown-ups"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="2.500"/><circle cx="12" cy="12" r="2.500"/><circle cx="19" cy="12" r="2.500"/></svg></button>
+<button id="mute" class="chip" aria-label="Sound on or off"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wave" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/></svg></button>
+<button id="again" class="chip" aria-label="Play again" hidden><svg viewBox="0 0 48 48" fill="none" stroke="#2a1430" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M40 24a16 16 0 1 1-5-11.600M37 4v10H27"/></svg></button>
+<div id="sheet" hidden><div><p>For grown-ups. The world saves itself on this device: everything moved, solved or won stays that way.</p><button id="unlock">Open every size, to look around</button><button id="wipe">Start the whole world over</button><button id="close">Keep playing</button></div></div>
+<div id="flash"></div>
+<script src="three.min.js"></script>
+<script src="toys.js"></script>
+<script src="stages.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
