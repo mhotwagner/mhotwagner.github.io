@@ -1,2 +1,2 @@
-const NAME = "rocket-lagoon", VERSION = '786510306b47', FILES = ["./","icon.png","js/fx.js","js/land.js","js/main.js","js/post.js","js/sky.js","js/sound.js","js/things.js","js/util.js","js/water.js","vendor/three.core.min.js","vendor/three.module.min.js","../shared/fonts/fonts.css","../shared/fonts/lilita-one.woff2","../shared/kids.js","../shared/offline.js"];
+const NAME = "rocket-lagoon", VERSION = 'd9790266972a', FILES = ["./","icon.png","js/fx.js","js/land.js","js/main.js","js/post.js","js/sky.js","js/sound.js","js/things.js","js/util.js","js/water.js","vendor/three.core.min.js","vendor/three.module.min.js","../shared/fonts/fonts.css","../shared/fonts/lilita-one.woff2","../shared/kids.js","../shared/offline.js"];
 importScripts('../shared/sw-core.js');

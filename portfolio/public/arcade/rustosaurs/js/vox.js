@@ -26,10 +26,45 @@ const DIRS = [
 const AO = [.5, .7, .86, 1], hash = (a, b, c) => { const s = Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453; return s - Math.floor(s); };
 const cache = {}; const lin = c => cache[c] ||= new T.Color(c);
 
+// Two ways to turn blocks into a surface. "blocks" keeps the cubes. "clay" shares the corners between faces and lets them
+// relax towards each other, so the same blocks come out soft and rounded, like modelling clay.
+export const look = { name: 'clay' }; try { if (localStorage.getItem('rusto-look') === 'blocks') look.name = 'blocks'; } catch { /* no storage: clay it is */ }
+export const soft = () => look.name !== 'blocks';
+// Cheap tablets get simpler light and chunkier plants. Fire tablets say so in their name; any other slow one is noticed while playing and remembered.
+export const weak = { on: false }; try { weak.on = /Silk|KF[A-Z]{2,}/.test(navigator.userAgent) || (navigator.deviceMemory || 8) <= 3 || localStorage.getItem('rusto-lite') === '1'; } catch { /* not in a browser */ }
+export const stuff = ({ roughness = 1, metalness = 0, ...o } = {}) => weak.on ? new T.MeshLambertMaterial(o) : new T.MeshStandardMaterial({ roughness, metalness, ...o });
+const halve = v => { const o = new Map(); for (const [k, c] of v) { const [x, y, z] = unK(k), q = K(x >> 1, y >> 1, z >> 1); if (!o.has(q)) o.set(q, c); } return o; };
+
+function clay(v, colors, size, pivot, out, rounds = 7) {
+  const { pos, nor, col, idx } = out, at = new Map(), P = [], near = [], faces = [];
+  const corner = (x, y, z) => { const k = K(x, y, z); let i = at.get(k); if (i === undefined) { i = P.length; at.set(k, i); P.push([x, y, z]); near.push(new Set()); } return i; };
+  for (const [key, c] of v) {
+    const [x, y, z] = unK(key);
+    for (const [d, u, w] of DIRS) {
+      if (v.has(K(x + d[0], y + d[1], z + d[2]))) continue;
+      const o = [0, 1, 2].map(i => [x, y, z][i] + (d[i] > 0 ? 1 : 0)), q = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([a, b]) => corner(o[0] + u[0] * a + w[0] * b, o[1] + u[1] * a + w[1] * b, o[2] + u[2] * a + w[2] * b));
+      for (let i = 0; i < 4; i++) { near[q[i]].add(q[(i + 1) % 4]); near[q[(i + 1) % 4]].add(q[i]); } faces.push([q, c]);
+    }
+  }
+  let R = P.map(p => [...p]); const reach = .52;
+  for (let n = 0; n < rounds; n++) R = R.map((p, i) => { const s = [0, 0, 0]; for (const j of near[i]) for (let a = 0; a < 3; a++) s[a] += R[j][a]; return p.map((c, a) => { const t = c + (s[a] / near[i].size - c) * .62; return Math.max(P[i][a] - reach, Math.min(P[i][a] + reach, t)); }); });
+  const N = R.map(() => [0, 0, 0]);
+  for (const [q] of faces) { const [a, b, c, d] = q.map(i => R[i]), e = [0, 1, 2].map(i => c[i] - a[i]), f = [0, 1, 2].map(i => d[i] - b[i]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; for (const i of q) for (let k = 0; k < 3; k++) N[i][k] += n[k]; }
+  for (const n of N) { const l = Math.hypot(...n) || 1; n[0] /= l; n[1] /= l; n[2] /= l; }
+  // darker where the surface folds inwards
+  const fold = R.map((p, i) => { let s = 0; for (const j of near[i]) s += (R[j][0] - p[0]) * N[i][0] + (R[j][1] - p[1]) * N[i][1] + (R[j][2] - p[2]) * N[i][2]; return 1 - Math.max(0, Math.min(.42, s / near[i].size * 1.5)); });
+  for (const [q, c] of faces) {
+    let hex = colors[c] ?? '#ff00ff', glow = 1; if (hex[0] === '*') { hex = hex.slice(1); glow = 2.2; } const b = lin(hex), i0 = pos.length / 3;
+    for (const i of q) { for (let a = 0; a < 3; a++) pos.push((R[i][a] + N[i][a] * .14 - pivot[a]) * size); nor.push(...N[i]); const k = glow > 1 ? glow : fold[i]; col.push(b.r * k, b.g * k, b.b * k); }
+    idx.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
+  }
+}
+
 export function meshVoxels(v, colors, size, pivot = [0, 0, 0], eyes = [], noise = .09) {
   const pos = [], nor = [], col = [], idx = [];
+  if (soft()) clay(v, colors, size, pivot, { pos, nor, col, idx });
   const has = (x, y, z) => v.has(K(x, y, z));
-  for (const [key, c] of v) {
+  if (!soft()) for (const [key, c] of v) {
     const [x, y, z] = unK(key);
     let hex = colors[c] ?? '#ff00ff', glow = 1; if (hex[0] === '*') { hex = hex.slice(1); glow = 2.2; }
     const base = lin(hex), n = glow > 1 ? glow : 1 - noise / 2 + hash(x, y, z) * noise;
@@ -49,11 +84,11 @@ export function meshVoxels(v, colors, size, pivot = [0, 0, 0], eyes = [], noise 
     }
   }
   // googly eyes: [x, y, z, radius, faceX, faceY, faceZ]
-  for (const [x, y, z, r, fx = 0, fy = 0, fz = 1] of eyes) for (const [rr, off, c] of [[1, 0, '#ffffff'], [.62, .52, '#14101c'], [.24, .98, '#ffffff']]) {
+  for (const [x, y, z, r, fx = 0, fy = 0, fz = 1, kind] of eyes) for (const [rr, off, c] of kind === 'dot' ? [[1, 0, '#1a1222'], [.34, .8, '#ffffff']] : [[1, 0, '#ffffff'], [.62, .52, '#14101c'], [.24, .98, '#ffffff']]) {
     const s = new T.SphereGeometry(r * rr, 12, 8), p = s.attributes.position, N = s.attributes.normal, i0 = pos.length / 3, q = lin(c);
-    const l = Math.hypot(fx, fy, fz) || 1, up = off > .9 ? r * .28 : 0;
+    const l = Math.hypot(fx, fy, fz) || 1, up = off > .9 ? r * .28 : off > .7 ? r * .5 : 0, sx = kind === 'dot' ? .82 : 1, sy = kind === 'dot' ? 1.15 : 1;
     for (let i = 0; i < p.count; i++) {
-      pos.push((p.getX(i) + x + fx / l * r * off - pivot[0]) * size, (p.getY(i) + y + fy / l * r * off + up - pivot[1]) * size, (p.getZ(i) + z + fz / l * r * off - pivot[2]) * size);
+      pos.push((p.getX(i) * sx + x + fx / l * r * off - pivot[0]) * size, (p.getY(i) * sy + y + fy / l * r * off + up - pivot[1]) * size, (p.getZ(i) + z + fz / l * r * off - pivot[2]) * size);
       nor.push(N.getX(i), N.getY(i), N.getZ(i)); col.push(q.r, q.g, q.b);
     }
     for (const i of s.index.array) idx.push(i0 + i);
@@ -66,33 +101,39 @@ export function meshVoxels(v, colors, size, pivot = [0, 0, 0], eyes = [], noise 
 const geos = new Map();
 // Geometry for each part of a model, cached. `paint` replaces some of its colours.
 export function partsOf(model, paint, tag = '') {
-  const id = model.id + '|' + tag + '|' + (paint ? JSON.stringify(paint) : '');
+  const id = model.id + '|' + tag + '|' + (paint ? JSON.stringify(paint) : '') + (soft() ? '~' : '');
   let p = geos.get(id); if (p) return p;
   p = {}; const colors = { ...model.colors, ...paint };
   for (const [name, part] of Object.entries(model.parts)) {
     const eyes = (part.eyes || []).flatMap(e => [e, [-e[0], e[1], e[2], e[3], -(e[4] || 0), e[5] || 0, e[6] ?? 1]]);
-    p[name] = { geo: meshVoxels(part.vox || fill(part.boxes), colors, model.size, part.pivot, eyes), at: (part.pivot || [0, 0, 0]).map(n => n * model.size) };
+    for (const [x, y, z, r] of part.dots || []) for (const m of [1, -1]) eyes.push([x * m, y, z, r, 0, 0, 1, 'dot']);
+    const base = part.in ? model.parts[part.in].pivot : [0, 0, 0];
+    p[name] = { geo: tag ? meshVoxels(halve(fill(part.boxes)), colors, model.size * 2, (part.pivot || [0, 0, 0]).map(n => n / 2), []) : meshVoxels(part.vox || fill(part.boxes), colors, model.size, part.pivot, eyes), at: (part.pivot || [0, 0, 0]).map((n, i) => (n - base[i]) * model.size), in: part.in };
   }
   geos.set(id, p); return p;
 }
 export const forget = id => { for (const k of geos.keys()) if (k.startsWith(id + '|')) geos.delete(k); };
 
-export const plain = (o = {}) => new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, metalness: 0, ...o });
+let finish = m => m; export const setFinish = f => { finish = f; };
+export const plain = (o = {}) => finish(stuff({ vertexColors: true, roughness: .72, metalness: 0, ...o }));
 
 // A living copy of a model: one mesh per part so it can be animated.
 export function build(model, paint, mat = plain()) {
   const g = new T.Group(); g.parts = {}; g.mat = mat; g.model = model;
   for (const [n, p] of Object.entries(partsOf(model, paint))) {
-    const m = new T.Mesh(p.geo, mat); m.position.set(...p.at); m.castShadow = m.receiveShadow = true; g.add(m); g.parts[n] = m;
+    const m = new T.Mesh(p.geo, mat); m.position.set(...p.at); m.castShadow = m.receiveShadow = true; g.parts[n] = m; m.parentName = p.in;
   }
+  for (const m of Object.values(g.parts)) (m.parentName ? g.parts[m.parentName] : g).add(m);
   return g;
 }
 // One merged geometry, for scenery drawn in bulk.
 const flat = new Map();
-export function solidGeo(model, paint) {
-  const id = model.id + '|' + (paint ? JSON.stringify(paint) : ''); if (flat.has(id)) return flat.get(id);
+export function solidGeo(model, paint, coarse) {
+  const id = model.id + '|' + (coarse ? 'c' : '') + (paint ? JSON.stringify(paint) : '') + (soft() ? '~' : ''); if (flat.has(id)) return flat.get(id);
   const pos = [], nor = [], col = [], idx = [];
-  for (const { geo, at } of Object.values(partsOf(model, paint))) {
+  const parts = partsOf(model, paint, coarse ? 'c' : '');
+  for (const { geo, at: own, in: inside } of Object.values(parts)) {
+    const at = inside ? own.map((v, i) => v + parts[inside].at[i]) : own;
     const o = pos.length / 3, p = geo.attributes.position.array;
     for (let i = 0; i < p.length; i += 3) pos.push(p[i] + at[0], p[i + 1] + at[1], p[i + 2] + at[2]);
     for (const n of geo.attributes.normal.array) nor.push(n); for (const n of geo.attributes.color.array) col.push(n); for (const n of geo.index.array) idx.push(n + o);
@@ -119,6 +160,6 @@ export function madeModel(m, id = m.id) {
   }
   const size = [.085, .15, .27][m.big || 0], piv = m.kind === 'bonker' ? [8, lo[1] + 1.5, 11] : [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2];
   const model = { id, size: m.kind === 'bonker' ? .075 : size, colors: crayonColors, tall: (hi[1] - lo[1]) * size, wide: Math.max(hi[0] - lo[0], hi[2] - lo[2]) * size, made: true, parts: { body: { vox: v, pivot: piv, rawEyes: eyes } } };
-  const p = { body: { geo: meshVoxels(v, crayonColors, model.size, piv, eyes, .05), at: [0, 0, 0] } }; geos.set(id + '||', p); flat.delete(id + '|');
+  const p = { body: { geo: meshVoxels(v, crayonColors, model.size, piv, eyes, .05), at: [0, 0, 0] } }; const s = soft() ? '~' : ''; geos.set(id + '||' + s, p); flat.delete(id + '|' + s);
   return model;
 }
