@@ -7,6 +7,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') addEventListe
   try {
     const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }), go = w => { if (w && !touched && navigator.serviceWorker.controller) w.postMessage('go'); };
     go(reg.waiting); reg.addEventListener('updatefound', () => { const w = reg.installing; w.addEventListener('statechange', () => { if (w.state === 'installed') go(w); }); });
+    if (navigator.serviceWorker.controller) reg.update().catch(() => {}); // ask now, because registering again does not look for a new version
     navigator.storage?.persist?.().catch(() => {});
   } catch (e) { console.warn('No offline copy this time:', e.message); }
 });

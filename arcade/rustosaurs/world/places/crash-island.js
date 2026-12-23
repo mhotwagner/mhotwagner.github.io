@@ -1,7 +1,7 @@
 // The first island. Two maps the same size: LAND is the ground, STUFF is what stands on it.
 // Letters come from things.js and creatures.js. The odd ones out are listed in `spots` below.
 export default {
-  id: 'crash', name: 'Crash Island', icon: '3', sky: '#bfe9f2', sea: ['#19b5bd', '#0b5f9a'],
+  id: 'crash', name: 'Crash Island', icon: '3', sky: '#bfe9f2', sea: ['#19b5bd', '#0b5f9a'], rail: 43,
   land: [
     '..............................................................',
     '..............................................................',
@@ -92,7 +92,7 @@ export default {
     '         w    T bb      $  c   @   R  &     b            2    ',
     '        bw  w   b   w                     P r                 ',
     '             w P       P    b    l                            ',
-    '                r   P    w            TP                      ',
+    '                r   P     t           TP                      ',
     '                        r  Tr                                 ',
     '                          r      P                            ',
     '                                                              ',
@@ -103,6 +103,7 @@ export default {
     'R': { rocket: true },
     'F': { fire: true },
     '*': { talker: 'beep' },
+    't': { station: true },                    // the little train
     '?': { daily: true },                      // a meteor with a present, once each real day
     '!': { build: 'smithy' },
     '%': { build: 'workshop' },
@@ -119,6 +120,7 @@ export default {
   },
   // What Beep asks for next. The first one that isn't done yet is the goal, so they can be done in any order.
   goals: [
+    { if: [{ map: 'a' }, { map: 'b' }, { fixed: true }], need: { told: 'rustler-1' }, icon: 'rustler', find: 'rocket', say: 'We have the whole map! Fly to the Junk Fort, and stop the Rustler!' },
     { need: { bolts: 5 }, icon: 'crate', find: 'crate', say: 'Crash landing! Our rocket is in bits. Bonk the crates and grab some bolts!' },
     { need: { built: 'workshop' }, icon: 'workshop', say: 'Stand on the glowing pad to build a workshop. Then you can make your own creatures!' },
     { need: { bonked: ['scrapbot', 3] }, icon: 'scrapbot', find: 'scrapbot', say: 'Scrapbots in the meadow! Bonk three of them.' },
@@ -129,6 +131,6 @@ export default {
     { need: { part: 'fin' }, icon: 'rocketfin', find: 'fin', say: 'I can smell a rocket fin. It is somewhere high up in the jungle.' },
     { need: { freed: ['rex', 1] }, icon: 'rex', find: 'rex', say: 'Smash the boulders with your hammer. Something huge has our engine!' },
     { need: { fixed: true }, icon: 'rockethull', find: 'rocket', say: 'You did it! Take the parts back to the rocket!' },
-    { need: { visited: 'islands' }, icon: 'rockethull', find: 'rocket', say: 'The rocket flies! There is an empty island out there, and you get to build it.' },
+    { later: true, need: { visited: 'islands' }, icon: 'rockethull', find: 'rocket', say: 'The rocket flies! There is an empty island out there, and you get to build it.' },
   ],
 };
