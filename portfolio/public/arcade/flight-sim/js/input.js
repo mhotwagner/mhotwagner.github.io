@@ -2,11 +2,12 @@
 import { clamp } from './util.js';
 export const inp = { x: 0, y: 0, fire: false, boost: false, go: true, how: 'keys' };
 export const opts = { flip: false, tilt: false };
-const keys = {}, press = {}; let stick = null, tilt = null, zero = null, els, onTrick, onLand, onMenu; const hold = { fire: new Set(), boost: new Set() };
+const keys = new Map(), press = {}; let stick = null, tilt = null, zero = null, els, onTrick, onLand, onMenu; const hold = { fire: new Set(), boost: new Set() };
 export function setup(o) {
   els = o; onTrick = o.trick; onLand = o.land; onMenu = o.menu;
-  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; const k = e.code; if (/Arrow|Space/.test(k)) e.preventDefault(); if (e.repeat) return; keys[k] = 1; inp.how = 'keys'; document.body.classList.remove('touch'); if (['KeyE', 'KeyX', 'Enter'].includes(k)) onTrick(); if (k === 'KeyL') onLand(); if (k === 'Escape' || k === 'KeyP') onMenu(); });
-  addEventListener('keyup', e => keys[e.code] = 0); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; drop(); });
+  // Keys go by the letter printed on them, then by position. keys: physical key -> what it means, oldest first, so the newest wins.
+  addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' && !e.target.readOnly || e.metaKey || e.ctrlKey) return; const k = /^[a-z]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : e.code; if (/Arrow|Space/.test(k)) e.preventDefault(); if (keys.has(e.code)) return; keys.set(e.code, k); if (e.repeat) return; inp.how = 'keys'; document.body.classList.remove('touch'); if (['KeyE', 'KeyX', 'Enter'].includes(k)) onTrick(); if (k === 'KeyL') onLand(); if (k === 'Escape' || k === 'KeyP') onMenu(); });
+  addEventListener('keyup', e => e.key === 'Meta' ? keys.clear() : keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); drop(); }); // a Mac never reports letters lifted while Command is down
   const pad = o.pad; pad.addEventListener('pointerdown', e => { if (stick) return; stick = { id: e.pointerId, x: e.clientX, y: e.clientY }; pad.setPointerCapture(e.pointerId); if (e.pointerType !== 'mouse') { inp.how = 'touch'; document.body.classList.add('touch'); } show(e); });
   pad.addEventListener('pointermove', e => { if (stick && e.pointerId === stick.id) show(e); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, e => { if (stick && e.pointerId === stick.id) { stick = null; o.knob.style.opacity = 0; } });
   const btn = (el, k) => { el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); hold[k].add(e.pointerId); el.classList.add('down'); if (e.pointerType !== 'mouse') document.body.classList.add('touch'); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, e => { hold[k].delete(e.pointerId); if (!hold[k].size) el.classList.remove('down'); }); };
@@ -36,7 +37,7 @@ function tiltXY() {
   let dl = lean - zero; if (dl > Math.PI) dl -= 2 * Math.PI; if (dl < -Math.PI) dl += 2 * Math.PI; return [clamp(roll / .5, -1, 1), clamp(dl / .42, -1, 1)];
 }
 export function poll() {
-  const k = (...a) => a.some(c => keys[c]) ? 1 : 0; let x = k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'), y = k('ArrowUp', 'KeyW') - k('ArrowDown', 'KeyS'), f = k('Space'), b = k('ShiftLeft', 'ShiftRight', 'KeyZ');
+  const k = (...a) => [...keys.values()].some(c => a.includes(c)) ? 1 : 0, way = (plus, minus) => { let v = 0; for (const c of keys.values()) if (plus.includes(c)) v = 1; else if (minus.includes(c)) v = -1; return v; }; let x = way(['ArrowRight', 'KeyD'], ['ArrowLeft', 'KeyA']), y = way(['ArrowUp', 'KeyW'], ['ArrowDown', 'KeyS']), f = k('Space'), b = k('ShiftLeft', 'ShiftRight', 'KeyZ');
   if (stick && stick.vx !== undefined) { x = curve(stick.vx); y = curve(stick.vy); } else if (opts.tilt && tilt && !x && !y) { [x, y] = tiltXY(); x = curve(x); y = curve(y); }
   let gp = null; try { gp = [...navigator.getGamepads()].find(g => g); } catch { /* not allowed here */ }
   if (gp) { const ax = gp.axes, B = i => gp.buttons[i]?.pressed; if (Math.hypot(ax[0], ax[1]) > .15) { x = curve(ax[0]); y = curve(-ax[1]); } f ||= B(0) || B(7); b ||= B(2) || B(6); for (const [i, fn] of [[1, onTrick], [3, onLand], [9, onMenu]]) { if (B(i) && !press[i]) fn(); press[i] = B(i); } }

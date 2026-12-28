@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cogwild</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="style.css">
+<script src="../shared/kids.js"></script>
+<script src="../shared/keys.js"></script>
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cogwild">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<script src="../shared/offline.js" defer></script>
+</head>
+<body>
+<canvas id="c" aria-label="The Cogwild"></canvas>
+<div id="marks"></div>
+<div id="hud" hidden>
+  <div id="me"><button id="bot" aria-label="Change my robot"><img alt=""></button><div><div id="hearts"></div><div id="scrap"><i></i><span>0</span><b></b><u>0</u></div></div></div>
+  <button id="quest" aria-label="Quests and map"><b></b><span></span></button>
+  <div id="menu"><button id="whistle" aria-label="Whistle for Hutch" hidden></button><button id="map" aria-label="Map and quests"></button><button id="pause" aria-label="Pause"></button></div>
+  <div id="boss" hidden><b></b><div><i></i></div></div>
+  <div id="uses"></div>
+  <div id="pad"><button id="act" aria-label="Use your arm"><img alt=""></button><button id="jump" aria-label="Jump"></button><button id="swap" aria-label="Swap arm"></button></div>
+</div>
+<div id="stick" hidden><i></i></div>
+<div id="toast" hidden></div>
+<div id="prize" hidden></div>
+<button id="say" hidden><img alt=""><span><b></b><em></em></span><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 8h14l-7 9z"/></svg></button>
+<div id="ask" hidden></div>
+<div id="bars"><i></i><i></i></div>
+<p id="caption" hidden></p>
+<div id="title"><h1>Cogwild</h1><div id="slots"></div></div>
+<div id="panel" hidden></div>
+<div id="build" hidden></div>
+<div id="wipe"></div>
+<div id="err" hidden></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
