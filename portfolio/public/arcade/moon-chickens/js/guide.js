@@ -6,10 +6,10 @@ const TAU = Math.PI * 2, nose = (x, y) => Math.atan2(x, y);
 
 export class Worm {
   constructor() { this.mode = ''; this.at = 0; }
-  reset() { this.mode = ''; this.fix = null; }
+  reset() { this.came = false; this.mode = ''; this.fix = null; }
   see(f, every = .25) { if (!this.path || this.path.f !== f || f.t - this.path.at > every || f.t < this.path.at) { this.path = f.look(); this.path.at = f.t; this.path.f = f; } return this.path; }
   guide(f, go) {
-    if (f.dead) return { dir: 0, word: '' }; const b = f.body, r = f.rel(b), up = nose(r.x, r.y);
+    if (f.dead || f.pull) return { dir: f.angle, word: '' }; if (f.docked) { this.mode = ''; return { dir: f.angle, word: '' }; } const b = f.body, r = f.rel(b), up = nose(r.x, r.y);
     if (go === 'none') return f.landed || b !== HOME ? { dir: up, word: '' } : f.k.open ? { dir: up, word: 'float' } : f.k.top === 'chute' && f.alt < b.air && r.x * r.vx + r.y * r.vy < 0 && !f.go ? { dir: up, word: 'chute' } : { dir: up, word: '' };
     if (go === 'boom') return f.landed || (r.x * r.vx + r.y * r.vy > 0 && f.alt < 500) ? { dir: up, burn: true, word: 'up' } : { dir: !f.landed && f.orbit(b).peri > 0 ? nose(-r.vx, -r.vy) : up + Math.PI, burn: true, word: 'down' };
     if (go === 'up' || go === 'safe') { if (!f.landed && (f.k.open || f.alt > HOME.air * 1.1 || f.orbit(b).apo > HOME.air * 1.25 || f.none)) return this.land(f, b); return { dir: up, burn: true, word: 'up' }; }
@@ -17,8 +17,8 @@ export class Worm {
     if (go === 'orbit') return f.landed || b === HOME ? this.climb(f, b) || { dir: nose(r.vx, r.vy), wait: true, max: 12, word: 'round' } : this.leave(f, b);
     if (to === HOME) return b === HOME ? this.down(f) : this.leave(f, b);
     if (b === to) return f.landed ? { dir: up, word: 'here' } : this.land(f, b);
-    if (b !== HOME) return this.leave(f, b);
-    return this.cross(f, to);
+    if (b !== HOME) { this.came = true; return this.leave(f, b, to); }
+    return this.came ? this.slip(f) || this.cross(f, to) : this.cross(f, to);
   }
   // From the ground (or nearly) into a round path at b.park. Null once there.
   climb(f, b) {
@@ -29,6 +29,11 @@ export class Worm {
     const ra = b.r + o.apo, need = Math.sqrt(b.gm / ra) - Math.abs(o.h) / ra, time = need / acc;
     if (o.vr > 0 && o.tApo > time * .5 + .6 && !(this.push && o.tApo < time + 6)) { this.push = false; return { dir: up + 1.5, wait: f.alt > b.air, max: 6, word: 'wait' }; } this.push = true;
     return { dir: up + Math.PI / 2 - clamp(-o.vr / 25, -.2, .8), burn: true, word: 'side' };
+  }
+  // From one moon to another: fall past Home, slow down there into a round path, then go on as usual.
+  slip(f) {
+    const o = f.landed ? null : f.orbit(HOME), r = f.rel(HOME), back = nose(-r.vx, -r.vy); if (!o || o.apo < HOME.park * 3) { this.came = false; this.mode = ''; return null; }
+    const time = (o.speed - Math.sqrt(HOME.gm / o.r)) / Math.max(f.push, 4); if (this.mode !== 'catch' && o.tPeri > Math.max(1, time * .5)) return { dir: back, wait: true, max: clamp((o.tPeri - time) / 3, 1, 40), word: 'coast' }; this.mode = 'catch'; return { dir: back, burn: true, word: 'slow' };
   }
   cross(f, to) {
     const see = this.see(f, .25), hit = see.visits.some(v => v.b === to); if (hit && !f.landed) { if (this.mode === 'cross') this.mode = 'coast'; const r = f.rel(HOME); return { dir: nose(r.vx, r.vy), wait: true, max: 60, word: 'coast' }; }
@@ -51,13 +56,14 @@ export class Worm {
     if (this.fix.a === null) { const r = f.rel(); return { dir: nose(r.vx, r.vy), wait: true, max: 30, word: 'coast' }; }
     return { dir: this.fix.a, burn: true, ease: true, word: 'nudge' };
   }
-  leave(f, b) {
+  leave(f, b, to = HOME) {
+    const low = to === HOME ? 0 : HOME.r + HOME.air * 1.15, high = to === HOME ? HOME.r + HOME.air * .8 : HOME.r + HOME.park * 2; // how near Home we want to pass
     if (f.landed) this.mode = ''; const r = f.rel(b), dir = nose(r.vx, r.vy), see = !f.landed && this.see(f, .2), back = see && see.visits.find((v, i) => i && v.b === HOME);
-    if (back && back.min < HOME.r + HOME.air * .75) { this.mode = 'gone'; return { dir, wait: true, max: 25, word: 'coast' }; }
+    if (back && back.min < high && back.min > low) { this.mode = 'gone'; return { dir, wait: true, max: 25, word: 'coast' }; }
     if (this.mode !== 'gone' && this.mode !== 'eject') { const c = this.climb(f, b); if (c) return c; }
     if (this.mode === 'eject' || this.mode === 'gone') { const o = f.orbit(b); if (this.mode === 'eject' && o.speed < this.stop) return { dir, burn: true, word: 'fast', ease: o.speed > this.stop - 12 }; this.mode = 'gone'; return { dir, wait: true, max: 25, word: 'coast' }; }
-    const o = f.orbit(b), rp = HOME.r + HOME.air * .4, slow = Math.sqrt(2 * HOME.gm * rp / (b.d * (b.d + rp))), vinf = Math.abs(b.w * b.d) - slow, v = Math.sqrt(vinf ** 2 + 2 * b.gm / o.r - 2 * b.gm / b.soi), dv = v - o.speed;
-    const lead = dv / Math.max(f.push, 4) / 2; if (!this.test || f.t - this.test.at > .35 || f.t < this.test.at) { const s = o.speed || 1, p = predict(f.x, f.y, f.vx + r.vx / s * dv, f.vy + r.vy / s * dv, f.t, 420), h = p.visits.find((v, i) => i && v.b === HOME), ok = h && h.min < HOME.r + HOME.air * .8; this.test = { at: f.t, ok }; }
+    const o = f.orbit(b), rp = to === HOME ? HOME.r + HOME.air * .4 : HOME.r + HOME.park * 1.4, slow = Math.sqrt(2 * HOME.gm * rp / (b.d * (b.d + rp))), vinf = Math.abs(b.w * b.d) - slow, v = Math.sqrt(vinf ** 2 + 2 * b.gm / o.r - 2 * b.gm / b.soi), dv = v - o.speed;
+    const lead = dv / Math.max(f.push, 4) / 2; if (!this.test || f.t - this.test.at > .35 || f.t < this.test.at) { const s = o.speed || 1, p = predict(f.x, f.y, f.vx + r.vx / s * dv, f.vy + r.vy / s * dv, f.t, 420), h = p.visits.find((v, i) => i && v.b === HOME), ok = h && h.min < high && h.min > low; this.test = { at: f.t, ok }; }
     if (this.test.ok) { this.mode = 'eject'; this.stop = v + .5; this.test = null; return { dir, burn: true, word: 'fast' }; }
     return { dir, wait: true, max: 8, word: 'wait' };
   }
