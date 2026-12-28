@@ -13,13 +13,14 @@ body{margin:0;background:var(--ink);color:var(--paper);font:700 17px/1.4 Nunito,
 main{max-width:1120px;margin:auto}h1{font:400 clamp(40px,7vw,68px)/1 "Titan One",ui-rounded,system-ui,sans-serif;color:var(--sun);margin:8px 0 24px}
 #games{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
 #games a{position:relative;overflow:hidden;border-radius:26px;aspect-ratio:3/2;color:#fff;text-decoration:none;grid-column:span 2;box-shadow:0 7px 0 #0006;touch-action:manipulation}
-#games a:nth-child(-n+2){grid-column:span 3}
+#games a:nth-child(-n+4){grid-column:span 3}
 #games a:active{transform:translateY(5px);box-shadow:0 2px 0 #0006}a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #games img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #games span{position:absolute;inset:auto 0 0;padding:46px 18px 14px;background:linear-gradient(#1d123300,#1d1233e6);font-size:16px;line-height:1.25}
 #games b{display:block;font:400 27px/1.1 "Titan One",ui-rounded,system-ui,sans-serif;margin-bottom:3px}
-@media(max-width:700px){#games{gap:14px}#games a,#games a:nth-child(-n+2){grid-column:span 6}}
-details{margin-top:34px;background:#2d1f4b;border-radius:22px;padding:4px 20px}summary{cursor:pointer;min-height:52px;display:flex;align-items:center;font-weight:900}
+@media(max-width:700px){#games{gap:14px}#games a,#games a:nth-child(-n+4){grid-column:span 6}}
+#ready{margin:26px 0 0;min-height:1.4em;font-size:15px}
+details{margin-top:14px;background:#2d1f4b;border-radius:22px;padding:4px 20px}summary{cursor:pointer;min-height:52px;display:flex;align-items:center;font-weight:900}
 details h2{font-size:18px;margin:14px 0 4px}details p,ol{margin:0 0 12px;max-width:42em;font-weight:600}ol{padding-left:1.3em}
 form{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:18px}label{font-size:14px;display:grid;gap:4px}
 input{font:800 18px Nunito,system-ui,sans-serif;width:10em;min-height:48px;border-radius:12px;border:0;padding:0 12px;background:var(--paper);color:var(--ink)}
@@ -39,7 +40,9 @@ button{font:900 18px Nunito,system-ui,sans-serif;min-height:48px;padding:0 22px;
 <h1>Pick a game</h1>
 <nav id="games">
 <a class="big" href="rocket-lagoon/"><img src="art/rocket-lagoon.jpg" alt=""><span><b>Rocket Lagoon</b>Drive a boat, blast robots, launch a rocket</span></a>
+<a class="big" href="moon-chickens/"><img src="art/moon-chickens.jpg" alt=""><span><b>Moon Chickens</b>Build a popcorn rocket, land on the moon</span></a>
 <a class="big" href="rustosaurs/"><img src="art/rustosaurs.jpg" alt=""><span><b>Rustosaurs</b>Save the egg, light the lighthouse, build a house</span></a>
+<a class="big" href="cogwild/"><img src="art/cogwild.jpg" alt=""><span><b>Cogwild</b>Build a robot and a house that walks</span></a>
 <a class="big" href="flight-sim/"><img src="art/flight-sim.jpg" alt=""><span><b>Boltwing</b>Build a plane, fly jobs, reach the moon</span></a>
 <a class="big" href="wake-it-up/"><img src="art/wake-it-up.jpg" alt=""><span><b>Wake It Up!</b>Build a creature and wake it up</span></a>
 <a class="big" href="max/"><img src="art/max.jpg" alt=""><span><b>MAX</b>Eat, throw, and grow as big as space</span></a>
@@ -47,10 +50,12 @@ button{font:900 18px Nunito,system-ui,sans-serif;min-height:48px;padding:0 22px;
 <a class="small" href="too-many-mes/"><img src="art/too-many-mes.jpg" alt=""><span><b>Too Many Me’s</b>Rewind time and help yourself</span></a>
 <a class="small" href="dino-steps/"><img src="art/dino-steps.jpg" alt=""><span><b>Dino Steps</b>Stack blocks, on screen or on your floor</span></a>
 </nav>
+<p id="ready" role="status"></p>
 <details><summary>For grown-ups</summary>
-<h2>Put a game on the Home Screen</h2>
-<ol><li>Fill in the names below first, so they come along.</li><li>In Safari, tap a game to open it.</li><li>Tap Share, then Add to Home Screen. Leave Open as Web App on.</li><li>Open it once from its new icon while online. After that it works with no internet.</li></ol>
-<p>Each icon keeps its own progress on that device. Deleting the icon deletes its progress.</p>
+<h2>Put the games on the Home Screen</h2>
+<ol><li>Fill in the names below first, so they come along.</li><li>In Safari, tap Share, then Add to Home Screen. Leave Open as Web App on.</li><li>Open the new icon and wait until it says every game is saved. After that they all work with no internet, except the floor view in Dino Steps.</li></ol>
+<p>To give one game its own icon, open that game in Safari and do the same there. Each icon keeps its own progress, so always play a game from the same icon. Deleting an icon deletes its progress.</p>
+<p>To get back to this page from a game, close the app and open it again.</p>
 <h2>Who is playing?</h2>
 <form id="names"><label>First player<input name="a" maxlength="14" autocomplete="off"></label><label>Second player<input name="b" maxlength="14" autocomplete="off"></label><label>Third player<input name="c" maxlength="14" autocomplete="off"></label><button>Save names</button></form>
 <p id="said" role="status">Names stay on this device.</p>
@@ -61,6 +66,18 @@ const f = document.getElementById('names'), links = document.querySelectorAll('#
 for (const a of links) a.hash = ARCADE.hash;
 if (ARCADE.known) ['a', 'b', 'c'].forEach((n, i) => { f[n].value = /^Player \d$/.test(KIDS[i]) ? '' : KIDS[i]; });
 f.onsubmit = e => { e.preventDefault(); ARCADE.put([f.a.value, f.b.value, f.c.value], CAKE); history.replaceState(null, '', location.pathname); location.reload(); };
+// Save every game on this device from here, one after another, so nobody has to open each one before going offline.
+if ('serviceWorker' in navigator) addEventListener('load', async () => {
+  const say = t => { document.getElementById('ready').textContent = t; }, list = [...links].map(a => new URL(a.pathname, location.origin).href); let n = 0;
+  const settled = w => new Promise(done => { const t = setTimeout(() => done(false), 90000), look = () => { if (w.state === 'activated' || w.state === 'redundant') { clearTimeout(t); done(w.state === 'activated'); } }; w.addEventListener('statechange', look); look(); });
+  await navigator.serviceWorker.ready;
+  for (const at of list) {
+    say(`Saving games on this device: ${n} of ${list.length}`); let r = null;
+    try { r = await navigator.serviceWorker.register(at + 'sw.js', { scope: at, updateViaCache: 'none' }); } catch { r = (await navigator.serviceWorker.getRegistrations()).find(q => q.scope === at); } // offline: an earlier copy still counts
+    if (r && (r.active || r.installing && await settled(r.installing) || r.waiting)) n++;
+  }
+  say(n === list.length ? `All ${n} games are saved on this device. They work with no internet.` : `${n} of ${list.length} games are saved on this device. Reload this page while online to get the rest.`);
+});
 </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // The adventure: heroes, creatures, bonking, treasure, buildings and goals.
 import * as T from './three.module.min.js';
-import { MODELS, THINGS, CREATURES, RESPAWN, BONKERS, HATS, BUILDINGS, PLACES, HEROES, SUITS, HAIRS, SKINS } from '../world/index.js';
+import { MODELS, THINGS, CREATURES, RESPAWN, BONKERS, HATS, BUILDINGS, PLACES, HEROES, SUITS, HAIRS, SKINS, PEOPLE } from '../world/index.js';
 import { build, solidGeo, madeModel, plain, soft, stuff, weak } from './vox.js';
 import { Ground, SEA, shared, weather } from './terrain.js';
 import * as S from './save.js';
@@ -95,7 +95,8 @@ export function load(id) {
 const due = s => (!s.when || met(s.when)) && !(s.until && met(s.until)) && !(s.hero && G.heroes.some(h => h.d.id === s.hero)) && !(s.item && W().opened[s.id]);
 let duty = 0;
 export function settle() {
-  for (const s of G.allSpots) { const on = due(s), was = G.spots.includes(s); if (on === was) continue; if (on) { G.spots.push(s); setup(s, true); } else { G.spots.splice(G.spots.indexOf(s), 1); for (const f of hooks.teardown) f(s); s.g?.removeFromParent(); s.g = null; } G.reach = null; }
+  const leaving = s => s.person && G.foes.some(f => f.happy && !f.gone && f.def.person && f.kind === PEOPLE[s.person]?.model); // a freed boss trots off before it turns up as a neighbour
+  for (const s of G.allSpots) { const on = due(s) && !leaving(s), was = G.spots.includes(s); if (on === was) continue; if (on) { G.spots.push(s); setup(s, true); } else { G.spots.splice(G.spots.indexOf(s), 1); for (const f of hooks.teardown) f(s); s.g?.removeFromParent(); s.g = null; } G.reach = null; }
   const p = G.place; if (p.dawn && !G.dawned && met(p.dawn.need)) light(p); if (p.bridge && !G.ground.bridge && met(p.bridge)) raiseBridge(); G.ui.goal?.();
 }
 function raiseBridge() { G.ground.bridge = true; G.ground.rebuild(); G.reach = null; play('build'); for (let y = 0; y < G.gh; y++) for (let x = 0; x < G.gw; x++) if (G.ground.at(x, y) === '=') burst(x, .5, y, 3, ['#c98a4b', '#8a5a34'], { up: 5 }); }
