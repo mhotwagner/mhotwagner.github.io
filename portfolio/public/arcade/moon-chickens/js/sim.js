@@ -1,5 +1,5 @@
 // The flying rules, with no drawing in them, so test/fly.mjs can run them on their own.
-import { PARTS, COOP, HOME, BODIES } from './data.js';
+import { PARTS, COOP, HOME, BODIES, split, booster } from './data.js';
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), hyp = Math.hypot;
 
 export function bodyAt(b, t) {
@@ -42,17 +42,18 @@ function fall(x, y, vx, vy, t, dt, b) {
 // ---- the rocket ----
 export const newRocket = plan => ({ top: plan.top, open: false, items: plan.items.map(i => ({ id: i.id, fuel: PARTS[i.id].fuel || 0, side: i.side ? { id: i.side, fuel: PARTS[i.side].fuel || 0 } : null })) });
 export const partMass = i => PARTS[i.id].dry + i.fuel + (i.side ? PARTS[i.side.id].dry + i.side.fuel : 0);
-export const segStart = k => { for (let i = k.items.length - 1; i >= 0; i--) if (k.items[i].id === 'ring') return i + 1; return 0; }; // the lowest stage starts here
+export const segStart = k => { for (let i = k.items.length - 1; i >= 0; i--) if (split(k.items[i].id)) return i + 1; return 0; }; // the lowest stage starts here
 export function measure(k) { // heights are measured down from the top of the coop
   let m = COOP.dry + (k.top ? PARTS[k.top].dry : 0), mz = m * COOP.h / 2, y = COOP.h, r = COOP.r;
   for (const i of k.items) { const h = PARTS[i.id].h, w = partMass(i); m += w; mz += w * (y + h / 2); y += h; r = PARTS[i.id].r; }
-  const from = segStart(k); let thrust = 0, fuel = 0, cap = 0, burn = 0, lift = 0, legs = false, fins = 0;
+  const from = segStart(k); let thrust = 0, fuel = 0, cap = 0, burn = 0, lift = 0, legs = false, fins = 0, fan = 0, sun = 0; const cobs = [], fizz = [], sacks = [];
   k.items.forEach((i, n) => {
-    const p = PARTS[i.id], s = i.side && PARTS[i.side.id]; if (i.side?.id === 'fins') fins++; if (s?.lift) lift += s.lift; if (n < from) return;
-    if (p.thrust) { thrust += p.thrust; burn += p.thrust / p.ve; } if (p.fuel) { fuel += i.fuel; cap += p.fuel; } if (i.side?.id === 'legs') legs = true;
+    const p = PARTS[i.id], s = i.side && PARTS[i.side.id]; if (i.side?.id === 'fins') fins++; if (s?.lift) lift += s.lift; if (s?.sun) sun += s.sun; if (n < from) return;
+    for (const q of [p, s]) if (q?.thrust && !q.fuel) { thrust += q.thrust; burn += q.thrust / q.ve; } if (p.fan) fan += p.fan;
+    if (s?.fuel) { if (!s.thrust) { fuel += i.side.fuel; cap += s.fuel; sacks.push(i); } else if (i.side.fuel > 0) (s.tap ? fizz : cobs).push(i); } if (p.fuel) { fuel += i.fuel; cap += p.fuel; } if (i.side?.id === 'legs') legs = true;
   });
-  const cobs = k.items.filter((i, n) => n >= from && i.side?.id === 'cobs' && i.side.fuel > 0); if (fuel <= 0) thrust = 0;
-  return { m, cm: mz / m, len: y, r, thrust, burn, fuel, cap, from, legs, fins, lift, cobs, cobThrust: cobs.length * PARTS.cobs.thrust, bottom: y + (legs ? 1.1 : 0) };
+  const eng = thrust > 0; if (fuel <= 0) thrust = 0;
+  return { m, cm: mz / m, len: y, r, thrust, burn, fuel, cap, from, legs, fins, lift, cobs, fizz, sacks, fan, sun, eng, cobThrust: cobs.reduce((a, c) => a + PARTS[c.side.id].thrust, 0), bottom: y + (legs ? 1.1 : 0) };
 }
 
 export class Flight {
@@ -69,22 +70,26 @@ export class Flight {
   rel(b = this.body) { const c = bodyAt(b, this.t); return { x: this.x - c.x, y: this.y - c.y, vx: this.vx - c.vx, vy: this.vy - c.vy }; }
   get alt() { const r = this.rel(); return hyp(r.x, r.y) - this.body.r - (this.s.bottom - this.s.cm); }
   get speed() { const r = this.rel(); return hyp(r.vx, r.vy); }
-  get push() { return (this.s.thrust + (this.lit || this.landed ? this.s.cobThrust : 0)) / this.s.m; } // what GO would give now
+  get push() { return (this.s.thrust + (this.lit || this.landed ? this.s.cobThrust : 0) + this.fanPush) / this.s.m; } // what GO would give now
   air(alt) { const b = this.body; return b.air && alt < b.air ? Math.exp(-Math.max(0, alt) / 85) * (1 - Math.max(0, alt) / b.air) : 0; }
+  get fanPush() { return this.s.fan && this.body.air ? this.s.fan * clamp(1 - Math.max(0, this.alt) / this.body.air) : 0; }
+  get none() { return this.s.thrust <= 0 && !this.s.cobs.length && this.fanPush < this.s.fan * .12 + .01; } // GO would do nothing
   canPop() { return this.s.from > 0; }
 
   step(dt, steer = 0, throttle = 1) {
-    if (this.dead) return; const b = this.body, s = this.s, burning = this.go && (s.thrust > 0 || s.cobs.length > 0); this.burning = burning && s.thrust > 0;
+    if (this.dead) return; const b = this.body, s = this.s, fan = this.go ? this.fanPush : 0, burning = this.go && (s.thrust > 0 || s.cobs.length > 0 || fan > 0); this.burning = burning && s.thrust > 0;
     // turning
     const quick = 1 + Math.min(3, s.fins) * .5; if (steer) this.want += steer * dt * 1.5; if (!this.landed) { this.want = this.angle + clamp(wrap(this.want - this.angle), -1.2, 1.2); const pullTo = wrap(this.want - this.angle); this.spin += (pullTo * 14 * quick - this.spin * 6.5) * dt; } else { const up = Math.PI / 2 - this.spot; this.want = up; this.spin += (wrap(up - this.angle) * 60 - this.spin * 5) * dt; }
     this.angle = wrap(this.angle + this.spin * dt);
     // pushing
-    let ax = 0, ay = 0, F = 0; if (burning && !this.lit && s.cobs.length) { this.lit = true; this.say('cobs'); }
-    if (this.burning) { F += s.thrust * throttle; if (!this.endless) { const use = s.burn * throttle * dt; for (let n = s.from; n < this.k.items.length; n++) { const i = this.k.items[n]; if (PARTS[i.id].fuel) i.fuel = Math.max(0, i.fuel - use * i.fuel / s.fuel); } } }
-    if (this.lit && s.cobs.length) { F += s.cobThrust; for (const c of s.cobs) c.side.fuel = Math.max(0, c.side.fuel - PARTS.cobs.thrust / PARTS.cobs.ve * dt); }
-    const hadFuel = s.fuel > 1e-4; if (F) this.s = measure(this.k); const gone = this.k.items.filter((i, n) => n >= s.from && i.side?.id === 'cobs' && i.side.fuel <= 0);
-    if (gone.length) { for (const i of gone) { this.say('drop', { side: this.k.items.indexOf(i) }); i.side = null; } this.lit = false; } if (F) this.shift(s);
+    let ax = 0, ay = 0, F = fan * throttle; if (burning && !this.lit && s.cobs.length) { this.lit = true; this.say('cobs'); }
+    if (this.burning) { F += s.thrust * throttle; if (!this.endless) { let use = s.burn * throttle * dt, main = s.fuel; for (const i of s.sacks) { const q = Math.min(use / s.sacks.length, i.side.fuel); main -= i.side.fuel; i.side.fuel -= q; if (i.side.fuel < 1e-3) i.side.fuel = 0; } if (s.sacks.length) use = 0; if (main > 0) for (let n = s.from; n < this.k.items.length; n++) { const i = this.k.items[n]; if (PARTS[i.id].fuel) i.fuel = Math.max(0, i.fuel - use * i.fuel / main); } } }
+    if (this.lit && s.cobs.length) { F += s.cobThrust; for (const c of s.cobs) { const p = PARTS[c.side.id]; c.side.fuel = Math.max(0, c.side.fuel - p.thrust / p.ve * dt); } }
+    for (const c of s.fizz) if (c.side.lit) { const p = PARTS[c.side.id]; F += p.thrust; c.side.fuel = Math.max(0, c.side.fuel - p.thrust / p.ve * dt); }
+    const hadFuel = s.fuel > 1e-4; if (F) this.s = measure(this.k); const gone = this.k.items.filter((i, n) => n >= s.from && i.side && PARTS[i.side.id].fuel && i.side.fuel <= 0);
+    if (gone.length) { for (const i of gone) { this.say('drop', { side: this.k.items.indexOf(i) }); i.side = null; } this.s = measure(this.k); if (!this.s.cobs.length) this.lit = false; } if (F) this.shift(s);
     if (hadFuel && this.s.fuel <= 1e-4) { for (let n = this.s.from; n < this.k.items.length; n++) this.k.items[n].fuel = 0; this.s = measure(this.k); this.say('empty'); }
+    if (!this.go) this.grow(dt); if ((gone.length || hadFuel || s.fan && burning) && !this.landed && this.none && this.s.from && PARTS[this.k.items[this.s.from - 1].id].auto && !this.s.fizz.length) { this.say('crow'); this.pop(); }
     const m = this.s.m; ax += Math.sin(this.angle) * F / m; ay += Math.cos(this.angle) * F / m; this.pushing = F / m;
     const r = this.rel(b), R = hyp(r.x, r.y), ux = r.x / R, uy = r.y / R, alt = this.alt, rho = this.air(alt), g = b.gm / R ** 2;
     const lift = this.s.lift * rho; ax += ux * lift / m; ay += uy * lift / m;
@@ -104,9 +109,13 @@ export class Flight {
   skip(dt) {
     let left = dt; while (left > 1e-6 && !this.dead && !this.landed) {
       const b = this.body, r = this.rel(b), R = hyp(r.x, r.y), h = Math.min(left, clamp(.012 * Math.sqrt(R ** 3 / b.gm), .02, .25)); if (b.air && this.alt < b.air) { this.go = false; this.step(Math.min(h, 1 / 60)); left -= Math.min(h, 1 / 60); continue; }
-      const f = fall(this.x, this.y, this.vx, this.vy, this.t, h, b); Object.assign(this, f); this.t += h; this.flown += h; left -= h; const n = near(this.x, this.y, this.t); if (n !== b) { this.say('soi', { body: n, from: b }); return; } this.touch();
-    } if (this.landed) { this.t += left; this.stand(); }
+      const f = fall(this.x, this.y, this.vx, this.vy, this.t, h, b); Object.assign(this, f); this.t += h; this.flown += h; left -= h; this.grow(h); const n = near(this.x, this.y, this.t); if (n !== b) { this.say('soi', { body: n, from: b }); return; } this.touch();
+    } if (this.landed) { this.t += left; this.grow(left); this.stand(); }
   }
+  grow(dt) { // sunflowers fill the tanks of the lowest stage
+    if (!this.s.sun || this.s.fuel >= this.s.cap - 1e-6) return; const old = this.s; let got = this.s.sun * dt; for (let n = this.s.from; n < this.k.items.length && got > 0; n++) { const i = this.k.items[n], room = (PARTS[i.id].fuel || 0) - i.fuel, q = Math.min(got, room); if (q > 0) { i.fuel += q; got -= q; } } this.s = measure(this.k); this.landed ? this.stand() : this.shift(old);
+  }
+  whoosh() { const c = [...this.s.fizz].reverse().find(c => !c.side.lit); if (!c) return false; c.side.lit = true; this.say('fizz', { side: this.k.items.indexOf(c) }); return true; } // one pair of sodas a tap, lowest first
   shift(old) { const d = old.cm - this.s.cm; this.x += Math.sin(this.angle) * d; this.y += Math.cos(this.angle) * d; }
   touch() {
     const b = this.body, r = this.rel(b), R = hyp(r.x, r.y), tilt = wrap(this.angle - Math.atan2(r.x, r.y)), foot = Math.max((this.s.bottom - this.s.cm) * Math.cos(tilt), -this.s.cm * Math.cos(tilt)) + this.s.r * Math.abs(Math.sin(tilt));
@@ -115,9 +124,9 @@ export class Flight {
     if (speed > safe && lost > this.k.items.length) { this.dead = true; this.say('boom', info); return; }
     this.landed = b; this.spot = spot; this.go = false; this.k.open = false; this.auto = null; if (speed > safe) { this.say('crunch', { ...info, from: this.k.items.length - lost }); this.k.items.length -= lost; } this.lit = false; this.s = measure(this.k); this.stand(); this.spin += clamp(tilt, -1, 1); this.say('land', { ...info, soft: speed <= safe }); this.flown = 0;
   }
-  pop() { const at = this.s.from - 1; if (at < 0) return false; this.say('drop', { from: at }); const old = this.s; this.k.items.length = at; this.lit = false; this.s = measure(this.k); if (!this.landed) { this.shift(old); this.vx += Math.sin(this.angle) * 2.5; this.vy += Math.cos(this.angle) * 2.5; } else this.stand(); return true; }
+  pop() { const at = this.s.from - 1; if (at < 0) return false; const kick = PARTS[this.k.items[at].id].kick; this.say('drop', { from: at }); const old = this.s; this.k.items.length = at; this.lit = false; this.s = measure(this.k); if (!this.landed) { this.shift(old); this.vx += Math.sin(this.angle) * kick; this.vy += Math.cos(this.angle) * kick; } else if (kick > 10) { const from = this.landed, up = old.len - this.s.len; this.stand(); this.landed = null; this.want = this.angle; const c = Math.cos(this.spot), s = Math.sin(this.spot); this.x += c * up; this.y += s * up; this.vx += c * kick; this.vy += s * kick; this.say('liftoff', { body: from }); } else this.stand(); return true; }
   chute() { if (this.k.top !== 'chute' || this.k.open || this.landed || !this.air(this.alt)) return false; this.k.open = true; this.say('chute'); return true; }
-  fill(part) { for (const i of this.k.items) { const f = PARTS[i.id].fuel; if (f) i.fuel = Math.min(f, i.fuel + f * part); } this.refit(); }
+  fill(part) { for (const i of this.k.items) { const f = PARTS[i.id].fuel, s = i.side && PARTS[i.side.id]; if (f) i.fuel = Math.min(f, i.fuel + f * part); if (s?.fuel && !s.thrust) i.side.fuel = Math.min(s.fuel, i.side.fuel + s.fuel * part); } this.refit(); }
   orbit(b = this.body) { const r = this.rel(b); return orbit(b, r.x, r.y, r.vx, r.vy); }
   look(dv = 0) { const s = this.speed || 1, r = this.rel(), k = dv / s; return predict(this.x, this.y, this.vx + r.vx * k, this.vy + r.vy * k, this.t); }
 }

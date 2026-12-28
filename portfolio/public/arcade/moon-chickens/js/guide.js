@@ -10,8 +10,9 @@ export class Worm {
   see(f, every = .25) { if (!this.path || this.path.f !== f || f.t - this.path.at > every || f.t < this.path.at) { this.path = f.look(); this.path.at = f.t; this.path.f = f; } return this.path; }
   guide(f, go) {
     if (f.dead) return { dir: 0, word: '' }; const b = f.body, r = f.rel(b), up = nose(r.x, r.y);
+    if (go === 'none') return f.landed || b !== HOME ? { dir: up, word: '' } : f.k.open ? { dir: up, word: 'float' } : f.k.top === 'chute' && f.alt < b.air && r.x * r.vx + r.y * r.vy < 0 && !f.go ? { dir: up, word: 'chute' } : { dir: up, word: '' };
     if (go === 'boom') return f.landed || (r.x * r.vx + r.y * r.vy > 0 && f.alt < 500) ? { dir: up, burn: true, word: 'up' } : { dir: !f.landed && f.orbit(b).peri > 0 ? nose(-r.vx, -r.vy) : up + Math.PI, burn: true, word: 'down' };
-    if (go === 'up' || go === 'safe') { if (!f.landed && (f.k.open || f.alt > HOME.air * 1.1 || f.orbit(b).apo > HOME.air * 1.25 || f.s.fuel <= 0 && !f.s.cobs.length)) return this.land(f, b); return { dir: up, burn: true, word: 'up' }; }
+    if (go === 'up' || go === 'safe') { if (!f.landed && (f.k.open || f.alt > HOME.air * 1.1 || f.orbit(b).apo > HOME.air * 1.25 || f.none)) return this.land(f, b); return { dir: up, burn: true, word: 'up' }; }
     const to = BODIES.find(x => x.id === (go === 'orbit' ? 'home' : go));
     if (go === 'orbit') return f.landed || b === HOME ? this.climb(f, b) || { dir: nose(r.vx, r.vy), wait: true, max: 12, word: 'round' } : this.leave(f, b);
     if (to === HOME) return b === HOME ? this.down(f) : this.leave(f, b);
