@@ -12,6 +12,9 @@ export const bright = new T.MeshBasicMaterial({ vertexColors: true });
 export const inkMat = new T.ShaderMaterial({ side: T.BackSide, uniforms: { w: { value: new T.Vector2(.004, .006) }, c: { value: new T.Color(C.ink) } },
   vertexShader: 'uniform vec2 w; void main(){ vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); vec3 n = normalMatrix * normal; p.xy += normalize(n.xy + 1e-5) * w * p.w * min(1., 60. / p.w); gl_Position = p; }', fragmentShader: 'uniform vec3 c; void main(){ gl_FragColor = vec4(c, 1.);\n#include <colorspace_fragment>\n}' });
 
+// The same outline, thick and yellow, for a picked part.
+export const glowMat = inkMat.clone(); glowMat.uniforms.w.value = new T.Vector2(.01, .015); glowMat.uniforms.c.value = new T.Color('#ffffff');
+export const glow = (o, on) => o?.traverse(m => { if (m.userData.ink) m.material = on ? glowMat : inkMat; });
 const m4 = new T.Matrix4(), q = new T.Quaternion(), eu = new T.Euler(), col = new T.Color();
 export const G = { ball: new T.IcosahedronGeometry(1, 3), rock: new T.IcosahedronGeometry(1, 1), box: new T.BoxGeometry(1, 1, 1), cyl: new T.CylinderGeometry(1, 1, 1, 20), cone: new T.ConeGeometry(1, 1, 18), cyl8: new T.CylinderGeometry(1, 1, 1, 8), cone8: new T.ConeGeometry(1, 1, 8), half: new T.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), torus: new T.TorusGeometry(1, .16, 8, 24) };
 export const lathe = (pts, n = 24) => new T.LatheGeometry((pts[0][1] > pts[pts.length - 1][1] ? [...pts].reverse() : pts).map(p => new T.Vector2(p[0], p[1])), n);
