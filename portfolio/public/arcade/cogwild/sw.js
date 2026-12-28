@@ -1,0 +1,2 @@
+const NAME = "cogwild", VERSION = '077cc3c309f8', FILES = ["./","fonts/OFL.txt","fonts/bangers.woff2","fonts/comic-neue.woff2","icon.png","js/bot.js","js/foes.js","js/folk.js","js/fx.js","js/hand.js","js/heart.js","js/hero.js","js/hutch.js","js/ink.js","js/land.js","js/main.js","js/parts.js","js/props.js","js/save.js","js/sound.js","js/state.js","js/story.js","js/ui.js","js/util.js","js/world.js","style.css","vendor/three.core.min.js","vendor/three.module.min.js","../shared/fonts/fonts.css","../shared/kids.js","../shared/offline.js"];
+importScripts('../shared/sw-core.js');

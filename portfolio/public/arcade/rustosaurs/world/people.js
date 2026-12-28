@@ -63,6 +63,6 @@ export const PEOPLE = {
       after: ['Really? For ME? *sniff* I have got something in my eye. I think it is a bolt.', 'Can I come and live with you all? I can make furniture! It is mostly silly furniture.'], gives: { own: 'magnet', bolts: 60 } },
     { id: 'rustler-2', need: { told: 'rustler-1' }, lines: ['Look at me! I have NEIGHBORS! I said good morning to somebody, and they said it BACK!'] },
   ], chat: [[{ told: 'rustler-1' }, 'I only stole one thing today, and I gave it back before lunch.'], [{ told: 'rustler-1' }, 'My magnet hat is off. See? Ow. Okay, a spoon.'], [{ told: 'rustler-1' }, 'Do you want to come to my house? I have two chairs!'], [{ told: 'rustler-1' }, 'I am sorry I called you a pest. You are only a bit of a pest.']] },
-  // the brother you are not playing lives in his own village and remembers what you both did
+  // the hero you are not playing lives in his own village and remembers what you both did
   hero: { voice: [1.45, 1.05], talk: [], chat: [[{}, 'Hi {me}! Come and see my house!'], [{}, 'Race you to the train!'], [{}, 'I am guarding my house. From crabs, mostly.'], [{ freed: ['thorn', 1] }, 'Did you really bonk Thornback? Were you scared? I would not be scared.'], [{ freed: ['crab', 1] }, 'I heard about the giant crab! Did he pinch you?'], [{ fixed: true }, 'You fixed the ROCKET? Can I drive?'], [{ told: 'rustler-1' }, 'Do you think the Rustler can make me a magnet hat?']] },
 };

@@ -1,0 +1,2 @@
+const NAME = "moon-chickens", VERSION = '7717a2f47c9c', FILES = ["./","fonts/shrikhand.woff2","icon.png","js/build.js","js/data.js","js/fx.js","js/guide.js","js/look.js","js/main.js","js/parts.js","js/sim.js","js/sound.js","js/world.js","style.css","vendor/three.core.min.js","vendor/three.module.min.js","../shared/fonts/baloo-2.woff2","../shared/fonts/fonts.css","../shared/kids.js","../shared/offline.js"];
+importScripts('../shared/sw-core.js');
