@@ -1,4 +1,5 @@
-// All sound is made here from scratch: no audio files. Tick and the others can also read their lines out loud.
+// All music and effects are made here from scratch. The only audio files are the recorded voices in voices/.
+import { CAST, clipId } from '../voices/cast.js'; import { CLIPS } from '../voices/clips.js';
 let ac, out, bus, timer, step = 0, next = 0, tune = 'valley', nb; const set = { on: true, voice: true, music: true };
 try { Object.assign(set, JSON.parse(localStorage.getItem('cogwild-sound') || '{}')); } catch { /* use the usual settings */ }
 const keep = () => { try { localStorage.setItem('cogwild-sound', JSON.stringify(set)); } catch { /* not saved */ } };
@@ -43,5 +44,26 @@ function beat() {
   }
 }
 // ------------------------------------------------------------------ reading out loud
-export const hush = () => { try { speechSynthesis.cancel(); } catch { /* no voice here */ } };
-export function speak(text, { pitch = 1, rate = 1 } = {}) { for (let i = 0; i < 4; i++) setTimeout(() => play('chat', pitch), i * 70); if (!set.on || !set.voice) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[*_]/g, '')); u.pitch = Math.max(.1, Math.min(2, pitch)); u.rate = rate; u.lang = 'en-US'; speechSynthesis.speak(u); } catch { /* no voice here */ } }
+// A line with a recording plays that. Any other line, or a recording that will not load, is read by the tablet.
+// Only the last few stay in memory.
+const clips = new Map(); let now = null;
+export const recorded = Object.keys(CLIPS).length > 0;
+// Recordings come back at different volumes, some with a pause in front. This finds where the talking starts and how much louder to play it.
+function level(b) {
+  const d = b.getChannelData(0), step = Math.round(b.sampleRate * .02); let peak = 0, sum = 0, n = 0, from = -1;
+  for (let i = 0; i < d.length; i += step) { let e = 0, k = 0; for (; k < step && i + k < d.length; k++) { const x = d[i + k]; e += x * x; if (Math.abs(x) > peak) peak = Math.abs(x); } if (e / k > 1e-4) { sum += e; n += k; if (from < 0) from = i; } }
+  return { b, from: Math.max(0, from / b.sampleRate - .06), gain: n ? Math.min(.17 / Math.sqrt(sum / n), 1.1 / peak, 6) : 1 };
+}
+const clip = id => { let c = clips.get(id); if (c) clips.delete(id); else c = fetch(new URL(`../voices/${id}.mp3`, import.meta.url)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(level).catch(e => { clips.delete(id); throw e; }); clips.set(id, c); if (clips.size > 16) clips.delete(clips.keys().next().value); return c; };
+const duck = on => { if (bus && set.music) bus.gain.setTargetAtTime(on ? .1 : .34, ac.currentTime, .12); };
+export const hush = () => { if (now) { now.over = true; try { now.src?.stop(); } catch { /* it had ended */ } now = null; duck(false); } try { speechSynthesis.cancel(); } catch { /* no voice here */ } };
+function aloud(text, pitch, rate) { try { const u = new SpeechSynthesisUtterance(text.replace(/[*_]/g, '')); u.pitch = Math.max(.1, Math.min(2, pitch)); u.rate = rate; u.lang = 'en-US'; speechSynthesis.speak(u); } catch { /* no voice here */ } }
+const blips = pitch => { for (let i = 0; i < 4; i++) setTimeout(() => play('chat', pitch), i * 70); };
+// Gives back the recording that is playing, if there is one, so the talk box can wait for the end of it.
+export function speak(text, { pitch = 1, rate = 1, who } = {}) {
+  hush(); const id = who && clipId(who, text); if (!set.on || !set.voice || !ac || !CLIPS[id]) { blips(pitch); if (set.on && set.voice) aloud(text, pitch, rate); return null; }
+  const me = now = { over: false, src: null }; duck(true);
+  clip(id).then(({ b, from, gain }) => { if (me.over) return; const s = me.src = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = CAST[who].pitch || 1; const g = ac.createGain(); g.gain.value = gain; s.connect(g).connect(out); s.onended = () => { if (me.over) return; me.over = true; if (now === me) { now = null; duck(false); } }; s.start(0, from); }, () => { if (me.over) return; me.over = true; now = null; duck(false); aloud(text, pitch, rate); });
+  return me;
+}
+export function ready(who, lines) { if (ac && set.on && set.voice) for (const l of lines) { const id = clipId(who, l); if (CLIPS[id]) clip(id).catch(() => {}); } }
