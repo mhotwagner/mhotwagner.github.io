@@ -30,6 +30,7 @@
   <symbol id="i-out" viewBox="0 0 48 48"><path d="M13 24c0-10 5-17 11-17s11 7 11 17c0 8-4 14-11 14s-11-6-11-14z" fill="currentColor"/><path d="M19 38v7m10-7v7" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M20 8c-1-5 3-5 4-2 1-4 6-2 4 2z" fill="currentColor"/></symbol>
   <symbol id="i-flap" viewBox="0 0 48 48"><path d="M8 34C6 14 24 6 42 6c-2 4-4 6-8 7 3 0 4 0 5 1-2 4-5 6-9 7 2 0 3 0 4 1-3 6-12 5-16 9-3 3-5 6-10 3z" fill="currentColor"/><path d="M24 44V34m-8 10v-6m16 6V32" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></symbol>
   <symbol id="i-idea" viewBox="0 0 48 48"><path d="M24 4a15 15 0 0 0-8 28v5h16v-5A15 15 0 0 0 24 4z" fill="currentColor"/><path d="M17 42h14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 48 48"><path d="M11 17h26l-3 26H14z" fill="currentColor"/><path d="M7 12h34M19 11V6h10v5" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 23l1 14M28 23l-1 14" stroke="#fff1cf" stroke-width="3" stroke-linecap="round"/></symbol>
   <symbol id="i-pad" viewBox="0 0 48 48"><path d="M24 3c-8 0-14 6-14 14 0 10 14 21 14 21s14-11 14-21c0-8-6-14-14-14z" fill="currentColor"/><path d="M17 23v-7l7-6 7 6v7z" fill="#fff1cf"/><path d="M8 44h32" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></symbol>
   <symbol id="i-build" viewBox="0 0 48 48"><path d="M5 26h17v17H5zM26 26h17v17H26zM15 5h17v17H15z" fill="currentColor"/></symbol>
   <symbol id="i-soda" viewBox="0 0 48 48"><path d="M19 16h10v5c5 3 6 6 6 11v10q0 3-3 3H16q-3 0-3-3V32c0-5 1-8 6-11z" fill="currentColor"/><path d="M13 30h22v7H13z" fill="#fff1cf"/><path d="M24 12V4M16 11L11 5M32 11l5-6" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
@@ -44,7 +45,8 @@
 <header id="top"><button id="goal"><span class="egg"></span><b></b></button><p id="hint"></p></header>
 <nav id="tl"><button id="barnB" data-k="B" aria-label="Back to the barn"><svg><use href="#i-barn"/></svg></button></nav>
 <nav id="tr"><button id="menuB" aria-label="Menu"><svg><use href="#i-menu"/></svg></button><button id="padB" aria-label="Where to start"><svg><use href="#i-pad"/></svg></button><button id="mapB" data-k="M" aria-label="Map"><svg><use href="#i-map"/></svg></button></nav>
-<div id="tray"><div id="tabs"></div><div id="parts"></div></div>
+<div id="tray"><div id="tabs"></div><div id="parts"></div><div id="bin"><svg><use href="#i-bin"/></svg><b>Drop it here</b></div></div>
+<div id="pick" hidden><button id="upB" aria-label="Move up"><svg style="transform:rotate(90deg)"><use href="#i-left"/></svg></button><button id="offB" aria-label="Take it off"><svg><use href="#i-bin"/></svg></button><button id="downB" aria-label="Move down"><svg style="transform:rotate(-90deg)"><use href="#i-left"/></svg></button></div>
 <div id="tools"><button id="shelfB" aria-label="My rockets"><svg><use href="#i-shelf"/></svg></button><button id="ideaB" aria-label="Show me a rocket"><svg><use href="#i-idea"/></svg></button><button id="undoB" aria-label="Undo"><svg><use href="#i-undo"/></svg></button></div>
 <div id="steer"><button id="leftB" data-k="←" aria-label="Left"><svg><use href="#i-left"/></svg></button><button id="rightB" data-k="→" aria-label="Right"><svg style="transform:scaleX(-1)"><use href="#i-left"/></svg></button></div>
 <div id="nums"><span id="high"></span><span id="fast"></span></div>
